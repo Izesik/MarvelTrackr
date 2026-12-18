@@ -2,6 +2,10 @@ import { useState, useEffect } from "react";
 import "./App.css";
 import ComicListDesktop from "./components/ComicListDesktop";
 import AppHeader from "./components/AppHeader/AppHeader";
+import Timeline from "./components/Timeline/Timeline";
+import ReadingLog from "./components/ReadingLog/ReadingLog";
+import Characters from "./components/Characters/Characters";
+import useHashRoute from "./hooks/useHashRoute";
 
 const isTokenExpired = (token) => {
   try {
@@ -20,6 +24,15 @@ function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const { page, comicId, character, navigate } = useHashRoute();
+
+  // Switching screens starts at the top. Only `page` is a dependency: a comic
+  // deep-link (#/comic/<id>) scrolls itself, and clearing that hash afterwards
+  // must not yank the page back up.
+  useEffect(() => {
+    if (!comicId) window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, character]);
 
   useEffect(() => {
     const savedToken = localStorage.getItem("mct_token");
@@ -77,55 +90,83 @@ function App() {
         user={user}
         onLogin={() => setShowLogin(true)}
         onLogout={handleLogout}
+        page={page}
       />
-      <ComicListDesktop isOwner={!!user} token={token} />
+      {page === "timeline" ? (
+        <Timeline onFindInCollection={(comic) => navigate(`#/comic/${comic._id}`)} />
+      ) : page === "characters" ? (
+        <Characters
+          name={character}
+          onFindInCollection={(comic) => navigate(`#/comic/${comic._id}`)}
+        />
+      ) : page === "reading" ? (
+        <ReadingLog onFindInCollection={(comic) => navigate(`#/comic/${comic._id}`)} />
+      ) : (
+        <ComicListDesktop
+          isOwner={!!user}
+          token={token}
+          focusComicId={comicId}
+          onFocusHandled={() => navigate("#/", { replace: true })}
+        />
+      )}
 
-      <footer className="App-footer">
-        <div className="footer-inner">
-          <span className="footer-brand">Marvel Trackr</span>
-          <span className="footer-dot" aria-hidden="true">◆</span>
-          <span className="footer-tagline">Personal Collection Tracker</span>
+      <footer className="app-footer">
+        <div className="app-footer-inner">
+          <span className="app-footer-brand display">Marvel Trackr</span>
+          <span className="app-footer-note">
+            A reading log by Isaac N. Fan project, not affiliated with Marvel.
+          </span>
         </div>
-        <p className="footer-sub">Built on React &nbsp;·&nbsp; Not affiliated with Marvel Comics</p>
       </footer>
 
       {showLogin && (
         <div className="login-overlay" onClick={() => setShowLogin(false)}>
-          <div className="login-modal" onClick={(e) => e.stopPropagation()}>
-            <button
-              className="login-close"
-              onClick={() => setShowLogin(false)}
-              aria-label="Close"
-              type="button"
-            >
-              ✕
-            </button>
-            <h2 className="login-title">Sign In</h2>
+          <div
+            className="login-modal"
+            role="dialog"
+            aria-labelledby="login-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="login-head">
+              <h2 id="login-title" className="login-title display">Sign in</h2>
+              <button
+                className="icon-btn"
+                onClick={() => setShowLogin(false)}
+                aria-label="Close"
+                type="button"
+              >
+                ✕
+              </button>
+            </div>
             <form className="login-form" onSubmit={handleLogin}>
-              <input
-                className="login-input"
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoFocus
-              />
-              <input
-                className="login-input"
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <label className="field">
+                <span className="field-label">Email</span>
+                <input
+                  className="field-input"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoFocus
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Password</span>
+                <input
+                  className="field-input"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </label>
               {loginError && <p className="login-error">{loginError}</p>}
               <button
-                className="login-submit"
+                className="btn btn--red btn--block"
                 type="submit"
                 disabled={isLoggingIn}
               >
-                {isLoggingIn ? "Signing in…" : "Sign In"}
+                {isLoggingIn ? "Signing in…" : "Sign in"}
               </button>
             </form>
           </div>

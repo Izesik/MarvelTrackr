@@ -1,134 +1,93 @@
 .event-card {
-    display: flex;
-    align-items: center;
-    background: #161B22; /* Smooth gradient */
-    background-size: 200% 200%; /* Trick to allow smooth transition */
-    border: 1px solid rgba(255, 255, 255, 0.3); /* Frosted effect */
-    border-radius: 10px;
-    padding: 12px;
-    backdrop-filter: blur(10px); /* Frosted-glass effect */
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2), 0 6px 20px rgba(0, 0, 0, 0.19); /* Subtle shadow for depth */
-    transition: transform 0.2s ease-in-out;
-    grid-column: span 10 !important;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin: 6px 0;
+  padding: 7px 16px 7px 0;
+  background: var(--card);
+  border: var(--line);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s;
 }
 
-/* Optional: Slight hover effect to make it more dynamic */
-.event-card:hover {
-    transform: scale(1.03); /* Slight zoom on hover */
+.event-card:hover,
+.event-card:focus-visible {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--shadow-ink);
+  background: var(--card-hover);
 }
 
-
-
-.event-card img {
-    width: 50px; /* Adjust as needed */
-    height: auto;
-    border-radius: 5px;
-    margin-right: 10px;
+/* Vertical red flag on the left edge */
+.event-card-flag {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: -7px 0;
+  padding: 0 6px;
+  background: var(--red);
+  color: #fff;
+  border-right: var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
 }
 
-.event-card-details {
-    display: flex;
-    flex-direction: column;
+.event-card-cover {
+  width: 38px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 1.5px solid var(--ink);
+  flex-shrink: 0;
+  background: var(--paper-2);
+}
+
+.event-card-text {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
 }
 
 .event-card-title {
-    font-size: 18px; /* Adjust as needed */
-    font-weight: bold;
-    color: #D8DBE2;
-    margin-bottom: 5px;
+  font-size: clamp(1.35rem, 2.6vw, 1.9rem);
+  overflow-wrap: anywhere;
 }
 
-.event-status-purchase {
-    color: #292D38;
-    padding: 5px 10px;
-    border-radius: 5px;
-    font-weight: bold;
-    font-size: 0.6rem;
-    text-align: center;
-    width: 75px;
+.event-card-year {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-3);
 }
 
-.event-status-purchase.purchased {
-    background-color: #acc3a6c1;
-    border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
+.event-card-tags {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
-.event-status-purchase.pre-ordered {
-    background-color: #b3c2f2b2;
-    border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
-}
+@media (max-width: 600px) {
+  .event-card {
+    gap: 12px;
+    padding-right: 10px;
+  }
 
-.event-status-purchase.ordered {
-    background-color: #ffdc5ead;
-    border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
-}
+  .event-card-cover {
+    width: 36px;
+  }
 
-.event-status-purchase.not-purchased {
-    background-color: #292D38;
-    border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
-    color: white;
-}
-
-.event-status-reading {
-    margin-top: 6px;
-    display: inline-block;
-    width: fit-content;
-    color: #ffe4ea;
-    background: rgba(225, 29, 72, 0.18);
-    border: 1px solid rgba(225, 29, 72, 0.35);
-    padding: 5px 10px;
-    border-radius: 5px;
-    font-weight: bold;
-    font-size: 0.6rem;
-    text-align: center;
-    letter-spacing: 0.7px;
-    text-transform: uppercase;
-}
-
-.status-bar-event {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 98%;
-    text-align: center;
-    color: white;
-    font-weight: bold;
-    font-size: small;
-    padding: 2px 0;
-    border-radius: 0 0 5px 5px;
-}
-
-.purchased-mobile {
-    background-color: #acc3a6c1;
-    border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
-}
-
-.pre-ordered-mobile  {
-    background-color: #b3c2f2b2;
-    border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
-}
-
-@media (max-width: 768px) {
-    .event-card {
-        display: flex;
-        align-items: center;
-        background: #161B22; /* Semi-transparent background */ 
-        border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
-        border-radius: 10px;
-        padding: 10px;
-        margin-bottom: 15px;
-        backdrop-filter: blur(10px); /* Frosted-glass effect */
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2), 0 6px 20px rgba(0, 0, 0, 0.19); /* Subtle shadow for depth */
-    }
-    
-    .event-card img {
-        width: 50px; /* Adjust as needed */
-        height: auto;
-        border-radius: 5px;
-        margin-right: 10px;
-    }
-    .event-card-title {
-        font-size: 16px; /* Adjust as needed */
-
-    }
+  .event-card-tags .tag--not-purchased {
+    display: none;
+  }
 }

@@ -1,142 +1,94 @@
-.comic-card-mobile {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    transition: transform 0.2s;
-    box-shadow: none; /* Remove box-shadow */
-    border: none; /* Remove border */
+.comic-card {
+  min-width: 0;
 }
 
-.comic-card-mobile:hover {
-    transform: translateY(-5px);
-    cursor: pointer;
+.comic-card-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  border: var(--line);
+  background: var(--paper-2);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
-.cover-art-container {
-    position: relative;
-    width: 100px;
-    height: 150px;
-    border-radius: 5px;
-    margin-bottom: 10px;
+.comic-card-cover:hover,
+.comic-card-cover:focus-visible {
+  transform: translate(-3px, -3px) rotate(-0.6deg);
+  box-shadow: 6px 6px 0 var(--shadow-ink);
 }
 
-.cover-art-mobile {
-    width: 100%;
-    height: 100%;
-    border-radius: 5px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); /* Shadow effect */
-    border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
+.comic-card-cover:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--shadow-ink);
 }
 
-.status-bar {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    text-align: center;
-    color: white;
-    font-weight: bold;
-    font-size: small;
-    padding: 0px 0 0;
-    border-radius: 0 0 5px 5px;
-    transform: translateY(2px);
-    
+.comic-card-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-
-
-.status-bar-dialog {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    text-align: center;
-    color: white;
-    font-weight: bold;
-    font-size: small;
-    padding: 0px 0;
-    border-radius: 0 0 5px 5px;
-    transform: translateY(1px);
-}
-.status-bar-dialog-modal {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 98%;
-    text-align: center;
-    color: white;
-    font-weight: bold;
-    font-size: small;
-    padding: 0px 0;
-    border-radius: 0 0 5px 5px;
-    transform: translateY(1px);
+/* Status band along the bottom edge, like a price strip */
+.comic-card-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 3px 4px 2px;
+  border-top: var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.3;
 }
 
-.reading-badge {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    padding: 3px 7px;
-    border-radius: 4px;
-    background: rgba(225, 29, 72, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    color: #fff;
-    font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.9px;
-    text-transform: uppercase;
-    z-index: 2;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+.is-purchased .comic-card-status { background: var(--green); color: #fff; }
+.is-ordered .comic-card-status { background: var(--yellow); color: var(--on-accent); }
+.is-pre-ordered .comic-card-status { background: var(--blue); color: #fff; }
+
+/* Red sticker for the book currently being read */
+.comic-card-reading {
+  position: absolute;
+  top: 6px;
+  right: -2px;
+  padding: 2px 6px 1px;
+  background: var(--red);
+  color: #fff;
+  border: 1.5px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  transform: rotate(4deg);
 }
 
-.modal-reading-badge {
-    top: 6px;
-    left: 6px;
+/* Read: a little inked check stamp in the corner */
+.comic-card-read {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: var(--ink);
+  color: var(--yellow);
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  box-shadow: 1px 1px 0 var(--shadow-ink);
+  font-size: 0.8rem;
+  font-weight: 900;
+  line-height: 1;
+  transform: rotate(-8deg);
 }
-
-.purchased-mobile {
-    background-color: #acc3a6c1;
-    border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
-    backdrop-filter: blur(1px); /* Frosted-glass effect */
-}
-
-.ordered-mobile {
-    background-color: #ffdc5ead;
-    border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
-    backdrop-filter: blur(1px); /* Frosted-glass effect */
-}
-
-.pre-ordered-mobile  {
-    background-color: #b3c2f2b2;
-    border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
-    backdrop-filter: blur(1px); /* Frosted-glass effect */
-}
-
-@media (max-width: 1300px) {
-    .comic-card-mobile {
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        transition: transform 0.2s;
-        box-shadow: none; /* Remove box-shadow */
-        border: none; /* Remove border */
-    }
-    .cover-art-container {
-        position: relative;
-        width: 100px;
-        height: 150px;
-        border-radius: 5px;
-        margin-bottom: 10px;
-    }
-
-    .cover-art-mobile {
-        width: 100%;
-        height: 100%;
-        border-radius: 5px;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); /* Shadow effect */
-        border: 1px solid rgba(255, 255, 255, 0.3); /* Border to enhance the frosted effect */
-    }
-}
-

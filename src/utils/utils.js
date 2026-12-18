@@ -3,6 +3,15 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faStar as fullStar, faStarHalfAlt as halfStar } from '@fortawesome/free-solid-svg-icons';
 import { faStar as emptyStar } from '@fortawesome/free-regular-svg-icons';
 
+// Where cover images are served from. Override with REACT_APP_API_URL when deploying.
+const API_BASE = process.env.REACT_APP_API_URL ?? 'http://localhost:5000';
+const DEFAULT_COVER = '/Images/DefaultCover.webp';
+
+export const coverSrc = (path) => `${API_BASE}${path || DEFAULT_COVER}`;
+
+// "Pre-Ordered" -> "pre-ordered", "Not Purchased" -> "not-purchased"
+export const slug = (value = '') => String(value).trim().toLowerCase().replace(/\s+/g, '-');
+
 export const renderStars = (rating) => {
   const stars = [];
   const fullStars = Math.floor(rating);
@@ -20,16 +29,10 @@ export const renderStars = (rating) => {
   return stars;
 };
 
-export const getStatusBar = (status, type) => {
-    const className = {
-        default: 'status-bar',
-        dialog: 'status-bar-dialog',
-        event: 'status-bar-event'
-    }[type] || 'status-bar';
-
-    const classNames = `${className} ${status.toLowerCase().replace(' ', '-')}`;
-
-    if (status === "Purchased") return <div className={classNames}>Purchased</div>;
-    if (status === "Pre-Ordered") return <div className={classNames}>Pre-Ordered</div>;
-    return null;
+// Small stamped label for purchase status. Renders nothing for empty / not purchased
+// unless `showUnowned` is set.
+export const StatusTag = ({ status, showUnowned = false, className = '' }) => {
+  if (!status) return null;
+  if (status === 'Not Purchased' && !showUnowned) return null;
+  return <span className={`tag tag--${slug(status)} ${className}`}>{status}</span>;
 };

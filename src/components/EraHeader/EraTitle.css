@@ -1,162 +1,188 @@
-/* EraTitle.css */
-
+/* Chapter divider: number + era name on the left, ledger stats on the right,
+   sitting on a heavy ink rule. */
 .era-title {
-  position: relative;
-  background: #111318;
-  border: 1.5px solid #1c2030;
-  color: white;
-  padding: 14px 20px 14px 22px;
-  margin-bottom: 16px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 20px;
-  overflow: hidden;
+  gap: 10px 28px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  margin-bottom: 20px;
+  border-bottom: 4px solid var(--ink);
+  position: relative;
 }
 
-/* Diagonal red slash in background */
-.era-title::before {
-  content: '';
+/* thin second rule under the heavy one, like a printed masthead */
+.era-title::after {
+  content: "";
   position: absolute;
-  top: -20px;
-  left: 60px;
-  width: 120px;
-  height: 200%;
-  background: rgba(225, 29, 72, 0.04);
-  transform: skewX(-20deg);
-  pointer-events: none;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.era-title-main {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  min-width: 0;
+}
+
+.era-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  flex-shrink: 0;
+  margin-bottom: 2px;
 }
 
 .era-name {
-  font-family: 'Bebas Neue', Impact, 'Arial Black', sans-serif;
-  font-size: 1.9rem;
-  font-weight: 400;
-  letter-spacing: 3px;
-  color: #f8fafc;
-  white-space: nowrap;
-  flex-shrink: 0;
-  line-height: 1;
-  position: relative;
-  z-index: 1;
+  margin: 0;
+  font-size: clamp(2rem, 4.2vw, 3rem);
+  overflow-wrap: anywhere;
 }
 
-/* Stats row — right-aligned */
 .era-stats {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  flex-wrap: wrap;
-  position: relative;
-  z-index: 1;
+  gap: 0;
+  margin: 0;
+  padding-bottom: 4px;
 }
 
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 0;
-  min-width: 60px;
-  text-align: center;
-  transition: background 0.15s, border-color 0.15s;
+.era-stat {
+  padding: 0 14px;
 }
 
-.stat-item:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.12);
+.era-stat + .era-stat {
+  border-left: 1.5px solid var(--ink-4);
 }
 
-/* Value */
-.stat-number {
-  font-size: 0.85rem;
-  color: #f1f5f9;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
+.era-stat:last-child {
+  padding-right: 0;
 }
 
-.stat-number strong {
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.stat-fraction {
-  font-size: 0.82em;
-  color: #4b5563;
-  font-weight: 400;
-}
-
-/* Label */
-.stat-label {
-  font-size: 0.55rem;
-  color: #4b5563;
+.era-stat dt {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  letter-spacing: 1.2px;
-  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.era-stat dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-/* Rating stars inline */
-.rating-inline {
-  display: flex;
-  align-items: center;
-  gap: 3px;
+.era-stat .stars {
+  font-size: 0.8rem;
 }
 
-.star {
-  width: 9px;
-  height: 9px;
-  flex-shrink: 0;
+.era-meter {
+  display: inline-block;
+  width: 44px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
 }
 
-.star.filled {
-  color: #f59e0b;
-  filter: drop-shadow(0 1px 2px rgba(245, 158, 11, 0.45));
+.era-meter span {
+  display: block;
+  height: 100%;
+  background: var(--red);
 }
 
-.star.half-filled {
-  filter: drop-shadow(0 1px 2px rgba(245, 158, 11, 0.3));
-}
-
-.star.empty {
-  color: #2a2e3d;
-}
-
-/* Responsive */
 @media (max-width: 768px) {
-  .era-title {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 14px 16px 14px 20px;
-  }
-
-  .era-name {
-    font-size: 1.6rem;
+  .era-index {
+    min-width: 34px;
+    height: 34px;
+    font-size: 0.85rem;
   }
 
   .era-stats {
-    justify-content: flex-start;
     width: 100%;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .era-stat:first-child {
+    padding-left: 0;
   }
 }
 
 @media (max-width: 480px) {
-  .era-name {
-    font-size: 1.4rem;
-    letter-spacing: 2px;
+  .era-stat {
+    padding: 0 10px;
   }
 
-  .era-stats {
-    gap: 5px;
+  .era-stat:nth-child(3) {
+    display: none; /* pages: least useful on a phone */
   }
 
-  .stat-item {
-    padding: 5px 10px;
-    min-width: 52px;
+  .era-stat:nth-child(4) {
+    border-left: 1.5px solid var(--ink-4);
   }
+}
+
+/* ---------- Collapse toggle (the era name itself) ---------- */
+.era-toggle {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variation-settings: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.era-caret {
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin-left: 0.2em;
+  vertical-align: 0.12em;
+  fill: none;
+  stroke: var(--ink-4);
+  stroke-width: 2.6;
+  stroke-linecap: square;
+  transition: transform 0.2s ease, stroke 0.12s;
+}
+
+.era-toggle:hover .era-caret,
+.era-toggle:focus-visible .era-caret {
+  stroke: var(--red);
+}
+
+.era-title.is-collapsed .era-caret {
+  transform: rotate(-90deg);
+}
+
+/* Collapsed: the name dims a touch so open eras read as "current" */
+.era-title.is-collapsed .era-name {
+  color: var(--ink-3);
+}
+
+.era-title.is-collapsed .era-toggle:hover {
+  color: var(--ink);
 }

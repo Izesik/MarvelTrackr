@@ -1,113 +1,75 @@
 import "./CurrentlyReading.css";
-import { renderStars } from "../../utils/utils";
+import Stars from "../Stars/Stars";
+import { coverSrc, slug, StatusTag } from "../../utils/utils";
 
-const CurrentlyReading = ({ comic }) => {
+// `actions` go before the usual buttons; `children` span the card's full width
+// underneath (Up next lives there).
+const CurrentlyReading = ({ comic, onJump, actions, children }) => {
   if (!comic) {
     return null;
   }
 
-  const coverArtSrc = comic.COVER_ART
-    ? `http://localhost:5000${comic.COVER_ART}`
-    : "/images/defaultcover.webp";
-
   const hasRating = comic.RATING != null && comic.RATING > 0;
-  const hasCharacters =
-    Array.isArray(comic.KEY_CHARACTERS) && comic.KEY_CHARACTERS.length > 0;
+  const meta = [
+    comic.ERA,
+    comic.YEAR,
+    comic.PAGES ? `${Number(comic.PAGES).toLocaleString()} pp` : null,
+  ].filter(Boolean);
+  const issues =
+    comic.ISSUES && comic.ISSUES !== "No issues information available"
+      ? comic.ISSUES
+      : null;
 
   return (
-    <section
-      className="currently-reading-section"
-      aria-labelledby="currently-reading-title"
-    >
-      <div className="currently-reading-header">
-        <span className="currently-reading-kicker">Featured Shelf</span>
-        <h2 id="currently-reading-title" className="currently-reading-title">
-          Currently Reading
-        </h2>
+    <section className="now-reading" aria-labelledby="now-reading-title">
+      <span className="now-reading-caption" id="now-reading-title">
+        Now reading…
+      </span>
+
+      <div className="now-reading-cover">
+        <img src={coverSrc(comic.COVER_ART)} alt={`${comic.TITLE} cover art`} />
       </div>
 
-      <div className="currently-reading-card">
-        <div className="currently-reading-cover-wrap">
-          <img
-            className="currently-reading-cover"
-            src={coverArtSrc}
-            alt={`${comic.TITLE} cover art`}
-            loading="lazy"
-          />
-          <div className="currently-reading-ribbon">Reading Now</div>
-        </div>
+      <div className="now-reading-body">
+        <p className="now-reading-meta">{meta.join("  ·  ")}</p>
+        <h3 className="now-reading-title display">{comic.TITLE}</h3>
 
-        <div className="currently-reading-body">
-          <div className="currently-reading-topline">
-            <p className="currently-reading-era">{comic.ERA}</p>
-            <div className="currently-reading-meta-pills">
-              {comic.PURCHASE_STATUS && (
-                <span
-                  className={`currently-reading-pill purchase ${comic.PURCHASE_STATUS.toLowerCase().replace(
-                    /\s+/g,
-                    "-",
-                  )}`}
-                >
-                  {comic.PURCHASE_STATUS}
-                </span>
-              )}
-              {comic.HARDCOVER && (
-                <span
-                  className={`currently-reading-pill format ${comic.HARDCOVER.toLowerCase()}`}
-                >
-                  {comic.HARDCOVER}
-                </span>
-              )}
-              {comic.EVENT && (
-                <span className="currently-reading-pill event">Event</span>
-              )}
-            </div>
-          </div>
-
-          <h3 className="currently-reading-book-title">
-            {comic.TITLE}
-            {comic.YEAR ? (
-              <span className="currently-reading-book-year">{comic.YEAR}</span>
-            ) : null}
-          </h3>
-
-          <div className="currently-reading-stat-row">
-            <div className="currently-reading-stat">
-              <span className="currently-reading-stat-label">Rating</span>
-              <span className="currently-reading-stat-value rating">
-                {hasRating ? renderStars(comic.RATING) : "Not Rated"}
-              </span>
-            </div>
-            {comic.PAGES ? (
-              <div className="currently-reading-stat">
-                <span className="currently-reading-stat-label">Pages</span>
-                <span className="currently-reading-stat-value">
-                  {Number(comic.PAGES).toLocaleString()}
-                </span>
-              </div>
-            ) : null}
-            {comic.RELEASE_DATE ? (
-              <div className="currently-reading-stat">
-                <span className="currently-reading-stat-label">Release</span>
-                <span className="currently-reading-stat-value">
-                  {comic.RELEASE_DATE}
-                </span>
-              </div>
-            ) : null}
-          </div>
-
-          {comic.LINK && (
-            <a
-              href={comic.LINK}
-              className="currently-reading-link"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Buy On Amazon
-            </a>
+        <div className="now-reading-tags">
+          <StatusTag status={comic.PURCHASE_STATUS} />
+          {comic.HARDCOVER && (
+            <span className={`tag tag--${slug(comic.HARDCOVER)}`}>{comic.HARDCOVER}</span>
           )}
+          {comic.EVENT && <span className="tag tag--event">Event</span>}
+        </div>
+
+        {issues && <p className="now-reading-issues">{issues}</p>}
+
+        <div className="now-reading-foot">
+          <span className="now-reading-rating">
+            {hasRating ? <Stars rating={comic.RATING} /> : "Not rated yet"}
+          </span>
+          <div className="now-reading-actions">
+            {actions}
+            {onJump && (
+              <button type="button" className="btn" onClick={() => onJump(comic)}>
+                Jump to it ↓
+              </button>
+            )}
+            {comic.LINK && (
+              <a
+                href={comic.LINK}
+                className="btn btn--yellow"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Buy on Amazon ↗
+              </a>
+            )}
+          </div>
         </div>
       </div>
+
+      {children && <div className="now-reading-extra">{children}</div>}
     </section>
   );
 };

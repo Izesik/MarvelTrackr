@@ -1,17 +1,271 @@
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+/* ------------------------------------------------------------------
+   Design tokens
+   Newsprint + ink. One spot red, one caption yellow, everything
+   else is paper and black line work.
+   ------------------------------------------------------------------ */
+:root {
+  --paper: #f3ecdd;
+  --paper-2: #e9e0cc;
+  --paper-3: #ddd2ba;
+  --card: #fbf7ee;
+  --ink: #16120e;
+  --ink-2: #3b342c;
+  --ink-3: #6f6555;
+  --ink-4: #9a8f7c;
+
+  --red: #d62b1f;
+  --red-dark: #a91f15;
+  --yellow: #ffd23f;
+  --blue: #2551c9;
+  --green: #1f7a4a;
+
+  --line: 2px solid var(--ink);
+  --line-thick: 3px solid var(--ink);
+  /* Theme plumbing: things that must not simply follow --ink when inverted */
+  --shadow-ink: var(--ink);       /* hard offset shadows */
+  --on-accent: #16120e;           /* text on yellow, always dark */
+  --highlight: var(--yellow);     /* wordmark highlighter */
+  --field: #fffdf7;               /* input backgrounds */
+  --card-hover: #fffdf7;
+  --scrim: rgba(22, 18, 14, 0.55);
+  --tick: rgba(22, 18, 14, 0.25);
+  --grain-a: rgba(22, 18, 14, 0.05);
+  --grain-b: rgba(22, 18, 14, 0.035);
+  --error-bg: #fde3df;
+
+  color-scheme: light;
+
+  --shadow: 4px 4px 0 var(--shadow-ink);
+  --shadow-sm: 3px 3px 0 var(--shadow-ink);
+  --shadow-lg: 6px 6px 0 var(--shadow-ink);
+
+  --font-display: 'Archivo', 'Arial Narrow', sans-serif;
+  --font-body: 'Archivo', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --header-h: 64px;
+  --eranav-h: 46px;
+}
+
+/* ------------------------------------------------------------------
+   Dark theme: the same comic, printed in cream ink on dark stock.
+   Line work and text flip to cream; shadows stay near-black so
+   panels still lift off the page.
+   ------------------------------------------------------------------ */
+:root[data-theme='dark'] {
+  --paper: #181512;
+  --paper-2: #221e19;
+  --paper-3: #3b342b;
+  --card: #221e19;
+  --ink: #eee4cf;
+  --ink-2: #d3c7ae;
+  --ink-3: #a3967f;
+  --ink-4: #6c6252;
+
+  --red: #e5402f;
+  --red-dark: #ff8a7a;
+  --yellow: #ffd23f;
+  --blue: #4c76ea;
+  --green: #2f9963;
+
+  --shadow-ink: #050403;
+  --highlight: var(--red);
+  --field: #14110e;
+  --card-hover: #29241e;
+  --scrim: rgba(0, 0, 0, 0.7);
+  --tick: rgba(238, 228, 207, 0.18);
+  --grain-a: rgba(238, 228, 207, 0.035);
+  --grain-b: rgba(238, 228, 207, 0.02);
+  --error-bg: #3a1713;
+
+  color-scheme: dark;
+}
+
+/* Smooth the swap, but only while toggling (class is added briefly by JS) */
+:root.theme-switching,
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+}
 
 body {
-  background-color: #0a0c10;
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  background-color: var(--paper);
+  /* faint paper grain: two offset dot fields, very low contrast */
+  background-image:
+    radial-gradient(var(--grain-a) 0.6px, transparent 0.6px),
+    radial-gradient(var(--grain-b) 0.6px, transparent 0.6px);
+  background-size: 7px 7px, 11px 11px;
+  background-position: 0 0, 3px 5px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-variation-settings: 'wdth' 100;
+  font-size: 15px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+::selection {
+  background: var(--yellow);
+  color: var(--on-accent);
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+code {
+  font-family: var(--font-mono);
+}
+
+/* Shared helpers */
+.display {
+  font-family: var(--font-display);
+  font-weight: 850;
+  font-variation-settings: 'wdth' 68;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Tags — small ink-stamped labels used for status / format
+   ------------------------------------------------------------------ */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px 2px;
+  border: 1.5px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.tag--purchased { background: var(--green); color: #fff; }
+.tag--ordered { background: var(--yellow); color: var(--on-accent); }
+.tag--pre-ordered { background: var(--blue); color: #fff; }
+.tag--not-purchased { background: transparent; color: var(--ink-3); border-color: var(--ink-4); border-style: dashed; }
+.tag--hardcover { background: var(--ink); color: var(--paper); }
+.tag--paperback { background: var(--card); }
+.tag--reading { background: var(--red); color: #fff; }
+.tag--read { background: var(--ink); color: var(--paper); }
+.tag--event { background: var(--red); color: #fff; }
+
+button.tag {
+  cursor: pointer;
+}
+
+button.tag:hover {
+  box-shadow: 2px 2px 0 var(--shadow-ink);
+  transform: translate(-1px, -1px);
+}
+
+/* ------------------------------------------------------------------
+   Stars (FontAwesome + inline SVG both use .star)
+   ------------------------------------------------------------------ */
+.star {
+  color: var(--paper-3);
+}
+
+.star.filled,
+.star.half-filled {
+  color: var(--red);
+}
+
+/* ------------------------------------------------------------------
+   Buttons
+   ------------------------------------------------------------------ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px 8px;
+  background: var(--card);
+  color: var(--ink);
+  border: var(--line);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 80;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s;
+}
+
+.btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--shadow-ink);
+}
+
+.btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--shadow-ink);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn--red { background: var(--red); color: #fff; }
+.btn--ink { background: var(--ink); color: var(--paper); }
+.btn--yellow { background: var(--yellow); color: var(--on-accent); }
+.btn--block { width: 100%; }
+
+/* visually hidden, still read by screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

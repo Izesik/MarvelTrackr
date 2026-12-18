@@ -1,51 +1,55 @@
-import React, { useState, useEffect } from "react";
+import React, { memo, useCallback, useState, useEffect, useMemo, useRef } from "react";
 //import comics from '../comics_all_marvel_human_readable.json';
 import {
   DndContext,
-  closestCorners,
+  DragOverlay,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  pointerWithin,
+  useDroppable,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  verticalListSortingStrategy,
-  useSortable,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import "./ComicListNEW.css";
 import ComicCardMobile from "./ComicCardMobile";
 import EventCard from "./EventCard";
 import AddComic from "./AddComic";
 import * as Dialog from "@radix-ui/react-dialog";
-import CurrentlyReading from "./CurrentlyReading/CurrentlyReading";
+import UpNext from "./UpNext/UpNext";
+import CollectionFilter from "./CollectionFilter/CollectionFilter";
+import { makeMatcher } from "./CollectionFilter/filterComics";
+import { characterIndex } from "../utils/characterSuggest";
 
 // NEW COMPONENTS
 import EraTitle from "./EraHeader/EraTitle";
 import ProgressHeader from "./ProgressHeader/ProgressHeader";
+import EraNav from "./EraNav/EraNav";
+import useCollapsedEras from "../hooks/useCollapsedEras";
+import { coverSrc, slug } from "../utils/utils";
 
-const ComicListDesktop = ({ isOwner = false, token = null }) => {
+const eraDomId = (era) => `era-${slug(era || "uncategorized")}`;
+const comicDomId = (id) => `comic-${id}`;
+// cards never slide around while dragging; a drop bar shows the spot instead
+const noShuffle = () => null;
+
+const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, onFocusHandled }) => {
   const [comics, setComics] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const filteredComics = comics.filter((comic) => !comic.DIVIDER); // Filter out comics with DIVIDER set to true
   const [isEditMode, setIsEditMode] = useState(false); // Toggle for dragging
+  const { isCollapsed, toggle: toggleEra, expand: expandEra, setAll: setAllEras, collapsedCount } =
+    useCollapsedEras();
 
   const eras = [...new Set(filteredComics.map((comic) => comic.ERA))]; // Get unique eras
-  const currentlyReadingComic =
-    [...filteredComics]
-      .filter((comic) => comic.IsReading)
-      .sort(
-        (a, b) =>
-          (a.ORDER ?? Number.MAX_SAFE_INTEGER) -
-          (b.ORDER ?? Number.MAX_SAFE_INTEGER),
-      )[0] || null;
 
   const totalComics = filteredComics.length;
   const purchasedComics = comics.filter(
     (comic) => comic["PURCHASE_STATUS"] === "Purchased",
   ).length;
+  const readComics = filteredComics.filter((comic) => comic.READ).length;
 
   const totalCost = comics.reduce((total, comic) => {
     return (
@@ -79,7 +83,7 @@ const ComicListDesktop = ({ isOwner = false, token = null }) => {
   }, []);
 
   /* Function to handle saving a comic (either new or edited) */
-  const handleComicSaved = (newComic) => {
+  const handleComicSaved = useCallback((newComic) => {
     setComics((prevComics) => {
       // Check if it's an edit or a new comic
       const existingIndex = prevComics.findIndex((c) => c._id === newComic._id);
@@ -95,69 +99,205 @@ const ComicListDesktop = ({ isOwner = false, token = null }) => {
       }
     });
     setIsModalOpen(false); // Close modal after saving
-  };
+  }, []);
 
-  const handleComicDeleted = (deletedComicId) => {
+  const handleComicDeleted = useCallback((deletedComicId) => {
     setComics((prevComics) =>
       prevComics.filter((c) => c._id !== deletedComicId),
     );
-  };
+  }, []);
 
+  // ---------- Reordering ----------
+  // Cards stay put while you drag; a red insertion bar shows where the book
+  // will land (cards in a mixed grid with full-width events shuffle badly).
+  // Dropping into another era moves the book into that era; dropping on an
+  // era's header puts it at the end of that era. Every move can be undone.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    // press-and-hold on touch, so normal scrolling still works
+    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const onDragEnd = async (event) => {
-    if (!isEditMode) return; // Prevent dragging when not in edit mode
+  const [activeId, setActiveId] = useState(null);
+  const [dropTarget, setDropTargetState] = useState(null); // { id, side } | { era }
+  const dropTargetRef = useRef(null);
+  const [toast, setToast] = useState(null); // { message, undo?, error? }
+  const toastTimer = useRef(0);
 
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
+  const setDropTarget = (next) => {
+    const cur = dropTargetRef.current;
+    const same =
+      (!cur && !next) ||
+      (cur && next && cur.id === next.id && cur.side === next.side && cur.era === next.era);
+    if (same) return;
+    dropTargetRef.current = next;
+    setDropTargetState(next);
+  };
 
-    setComics((prevComics) => {
-      // Step 1: Sort comics by ORDER field before making any changes
-      const sortedComics = [...prevComics].sort((a, b) => a.ORDER - b.ORDER);
+  const showToast = (next) => {
+    window.clearTimeout(toastTimer.current);
+    setToast(next);
+    toastTimer.current = window.setTimeout(() => setToast(null), next.error ? 7000 : 6000);
+  };
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
-      const oldIndex = sortedComics.findIndex((c) => c._id === active.id);
-      const newIndex = sortedComics.findIndex((c) => c._id === over.id);
+  // Only things you can actually see can be dropped on (not collapsed eras).
+  const collisionDetection = (args) => {
+    const visible = args.droppableContainers.filter((c) => {
+      const r = c.rect.current;
+      return r && r.width > 0 && r.height > 0;
+    });
+    const scoped = { ...args, droppableContainers: visible };
+    const hit = pointerWithin(scoped);
+    return hit.length ? hit : closestCenter(scoped);
+  };
 
-      // Step 2: Reorder the comics based on drag event
-      const updatedComics = arrayMove(sortedComics, oldIndex, newIndex);
+  const pointerOf = (event) => {
+    const e = event.activatorEvent;
+    const point = e?.touches?.[0] || e?.changedTouches?.[0] || e;
+    if (point && typeof point.clientX === "number") {
+      return { x: point.clientX + event.delta.x, y: point.clientY + event.delta.y };
+    }
+    return null; // keyboard
+  };
 
-      // Step 3: Assign new ORDER values sequentially
-      const comicsWithUpdatedOrder = updatedComics.map((comic, index) => ({
-        ...comic,
-        ORDER: index, // Ensure ORDER is properly updated
-      }));
+  const trackDropTarget = (event) => {
+    const { over, active } = event;
+    if (!over || over.id === active.id) return setDropTarget(null);
+    if (String(over.id).startsWith("era-drop:")) {
+      return setDropTarget({ era: over.data.current?.era ?? null });
+    }
+    const overComic = comics.find((c) => c._id === over.id);
+    const p = pointerOf(event);
+    let side;
+    if (p) {
+      const r = over.rect;
+      side = overComic?.EVENT
+        ? p.y > r.top + r.height / 2 ? "after" : "before"
+        : p.x > r.left + r.width / 2 ? "after" : "before";
+    } else {
+      // keyboard: moving forward lands after, moving back lands before
+      const order = (id) => comics.find((c) => c._id === id)?.ORDER ?? 0;
+      side = order(over.id) > order(active.id) ? "after" : "before";
+    }
+    setDropTarget({ id: over.id, side });
+  };
 
-      // Step 4: Send the new order to the backend
-      updateComicOrderOnServer(comicsWithUpdatedOrder, token);
+  const saveOrder = async (list) => {
+    const response = await fetch("/api/comics/reorder", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify({ comics: list.map(({ _id, ORDER }) => ({ _id, ORDER })) }),
+    });
+    if (!response.ok) throw new Error("Couldn't save the new order");
+  };
 
-      return comicsWithUpdatedOrder;
+  const saveEra = async (id, era) => {
+    const response = await fetch(`/api/comics/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify({ ERA: era }),
+    });
+    if (!response.ok) throw new Error("Couldn't move it to the new era");
+  };
+
+  const byOrder = (a, b) => (a.ORDER ?? 0) - (b.ORDER ?? 0);
+
+  // Persist a new arrangement; roll back if the server says no.
+  const commit = async (prev, next, eraChange) => {
+    setComics(next);
+    try {
+      if (eraChange) await saveEra(eraChange.id, eraChange.to);
+      await saveOrder(next);
+      return true;
+    } catch (error) {
+      console.error(error);
+      setComics(prev);
+      if (eraChange) saveEra(eraChange.id, eraChange.from).catch(() => {});
+      showToast({ message: `${error.message}. Nothing was changed.`, error: true });
+      return false;
+    }
+  };
+
+  const moveComic = async (id, target) => {
+    const prev = comics;
+    const sorted = [...comics].sort(byOrder);
+    const moving = sorted.find((c) => c._id === id);
+    if (!moving || !target) return;
+    const rest = sorted.filter((c) => c._id !== id);
+
+    let insertAt;
+    let newEra;
+    let where;
+    if (target.id) {
+      const idx = rest.findIndex((c) => c._id === target.id);
+      if (idx === -1) return;
+      insertAt = target.side === "after" ? idx + 1 : idx;
+      newEra = rest[idx].ERA;
+      where = `${target.side} “${rest[idx].TITLE}”`;
+    } else {
+      let last = -1;
+      rest.forEach((c, i) => {
+        if (!c.DIVIDER && c.ERA === target.era) last = i;
+      });
+      insertAt = last === -1 ? rest.length : last + 1;
+      newEra = target.era;
+      where = `to the end of ${target.era || "Uncategorized"}`;
+    }
+
+    const oldIndex = sorted.findIndex((c) => c._id === id);
+    if (insertAt === oldIndex && newEra === moving.ERA) return; // dropped where it was
+
+    const next = [...rest.slice(0, insertAt), { ...moving, ERA: newEra }, ...rest.slice(insertAt)].map(
+      (c, i) => ({ ...c, ORDER: i })
+    );
+    const eraChange = newEra !== moving.ERA ? { id, from: moving.ERA, to: newEra } : null;
+
+    const ok = await commit(prev, next, eraChange);
+    if (!ok) return;
+    showToast({
+      message: `Moved “${moving.TITLE}” ${where}${
+        eraChange && target.id ? ` (now in ${newEra || "Uncategorized"})` : ""
+      }.`,
+      undo: async () => {
+        setToast(null);
+        const undone = await commit(
+          next,
+          prev,
+          eraChange ? { id, from: eraChange.to, to: eraChange.from } : null
+        );
+        if (undone) showToast({ message: "Move undone." });
+      },
     });
   };
 
-  // Function to update comic order on the backend
-  const updateComicOrderOnServer = async (updatedComics, authToken) => {
-    try {
-      const response = await fetch("/api/comics/reorder", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(authToken && { Authorization: `Bearer ${authToken}` }),
-        },
-        body: JSON.stringify({ comics: updatedComics }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update order");
-      }
-
-      console.log("Order updated successfully");
-    } catch (error) {
-      console.error("Error updating order:", error);
-    }
+  const onDragStart = ({ active }) => {
+    setActiveId(active.id);
+    setDropTarget(null);
   };
+
+  const onDragEnd = () => {
+    const id = activeId;
+    const target = dropTargetRef.current;
+    setActiveId(null);
+    setDropTarget(null);
+    if (isEditMode && id && target) moveComic(id, target);
+  };
+
+  const onDragCancel = () => {
+    setActiveId(null);
+    setDropTarget(null);
+  };
+
+  const activeComic = activeId ? comics.find((c) => c._id === activeId) : null;
+
   const getEraStatistics = (era) => {
     const eraComics = comics.filter((comic) => comic.ERA === era);
     const totalCost = eraComics.reduce(
@@ -183,50 +323,207 @@ const ComicListDesktop = ({ isOwner = false, token = null }) => {
     return { totalCost, totalPages, averageRating, purchasedComics };
   };
 
+  // One pass per era: its comics (in list order) and its stats.
+  const eraData = useMemo(
+    () =>
+      eras.map((era, num) => {
+        const eraComics = comics.filter((comic) => comic.ERA === era);
+        return {
+          era,
+          num, // keeps its number while other eras are filtered away
+          id: eraDomId(era),
+          comics: eraComics,
+          ids: eraComics.map((c) => c._id), // stable per render of `comics`
+          stats: getEraStatistics(era),
+        };
+      }),
+    // getEraStatistics only reads `comics`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [comics],
+  );
+
+  // ---------- Search & filters ----------
+  const [query, setQuery] = useState("");
+  const [activeFilters, setActiveFilters] = useState([]);
+  const matcher = useMemo(() => makeMatcher(query, activeFilters), [query, activeFilters]);
+  const filtering = !!matcher && !isEditMode;
+
+  const shownEraData = useMemo(() => {
+    if (!filtering) return eraData;
+    return eraData
+      .map((e) => {
+        const list = e.comics.filter(matcher);
+        return { ...e, comics: list, ids: list.map((c) => c._id), total: e.comics.length };
+      })
+      .filter((e) => e.comics.length > 0);
+  }, [eraData, matcher, filtering]);
+  const shownCount = shownEraData.reduce((n, e) => n + e.comics.length, 0);
+
+  // "daredevil" -> offer Daredevil's character page
+  const characters = useMemo(() => characterIndex(comics), [comics]);
+  const matchingCharacters = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (q.length < 3) return [];
+    const flat = q.replace(/^the\s+/, "").replace(/[^a-z0-9]/g, "");
+    // exact name ("daredevil") beats a partial one; then most-featured
+    const ranked = characters
+      .map((c) => {
+        const parts = c.key.split("|");
+        const score = parts.includes(flat) ? 2 : c.spellings.some((s) => s.toLowerCase().includes(q)) ? 1 : 0;
+        return { c, parts, score };
+      })
+      .filter((r) => r.score > 0)
+      .sort((a, b) => b.score - a.score || b.c.comics.length - a.c.comics.length);
+    const picked = [];
+    for (const r of ranked) {
+      if (picked.length === 2) break;
+      const top = picked[0];
+      if (top) {
+        // skip a bare duplicate ("Miles Morales" vs "Spider-Man (Miles Morales)")
+        // and minor matches ("Elektra (Daredevil)" next to Matt's 58 books)
+        if (r.score < top.score) continue; // exact match found: skip partial ones
+        if (r.parts.every((p) => top.parts.includes(p))) continue;
+        if (r.c.comics.length < top.c.comics.length / 4) continue;
+      }
+      picked.push(r);
+    }
+    return picked.map((r) => r.c);
+  }, [characters, query]);
+
+  const startReorder = () => {
+    setQuery("");
+    setActiveFilters([]);
+    setIsEditMode(true);
+  };
+
+  const eraNavItems = useMemo(
+    () =>
+      shownEraData.map(({ era, num, id, comics: eraComics, stats }) => ({
+        id,
+        index: num,
+        era,
+        name: era || "Uncategorized",
+        total: eraComics.length,
+        owned: stats.purchasedComics,
+        collapsed: !filtering && isCollapsed(era),
+      })),
+    [shownEraData, isCollapsed, filtering],
+  );
+
+  // Scroll to a specific comic in the grid (opening its era if needed) and flash it.
+  const jumpToComic = (comic) => {
+    // a hidden book can't be scrolled to: drop the filters first
+    if (filtering && !matcher(comic)) {
+      setQuery("");
+      setActiveFilters([]);
+      window.setTimeout(() => jumpToComic(comic), 60);
+      return;
+    }
+    // If its era is folded, open it and let the unfold finish (0.28s in CSS)
+    // first; scrolling while the page is still changing height lands short.
+    const wasCollapsed = isCollapsed(comic.ERA);
+    expandEra(comic.ERA);
+    window.setTimeout(() => {
+      const el = document.getElementById(comicDomId(comic._id));
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.remove("is-spotlit");
+      void el.offsetWidth; // restart the animation if clicked twice
+      el.classList.add("is-spotlit");
+      window.setTimeout(() => el.classList.remove("is-spotlit"), 2400);
+    }, wasCollapsed ? 320 : 0);
+  };
+
+  // Arriving via #/comic/<id> (e.g. "Find in collection" on the Timeline).
+  useEffect(() => {
+    if (!focusComicId || comics.length === 0) return;
+    const target = comics.find((c) => c._id === focusComicId);
+    if (target) jumpToComic(target);
+    onFocusHandled?.();
+    // jumpToComic is recreated each render; we only want to react to the id / data arriving
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusComicId, comics.length]);
+
+  const jumpToEra = ({ era, id }) => {
+    expandEra(era);
+    // wait a frame so an expanding era has its height before we scroll
+    requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
   return (
     <>
+      <EraNav
+        eras={eraNavItems}
+        allCollapsed={eras.length > 0 && collapsedCount >= eras.length}
+        onToggleAll={() => setAllEras(eras, collapsedCount < eras.length)}
+        onJump={jumpToEra}
+      />
       {/* Edit Mode Banner — sticky below navbar */}
       {isEditMode && (
         <div className="edit-mode-banner" role="status">
           <span className="edit-mode-pip" aria-hidden="true" />
-          <p>Edit Mode &mdash; Drag comics to reorder</p>
+          <p>Reorder mode: drag covers to change the reading order. Changes save as you go.</p>
         </div>
       )}
-      <div className="comic-list-container">
-        <div className="comic-list-mobile">
+      <main className="comic-list-container">
+        <div className="comic-list">
           <ProgressHeader
             purchasedComics={purchasedComics}
+            readComics={readComics}
             totalComics={totalComics}
             totalCost={totalCost}
             totalPages={totalPages}
             averageRating={averageRating}
           />
-          <CurrentlyReading comic={currentlyReadingComic} />
+          <UpNext
+            comics={comics}
+            isOwner={isOwner}
+            token={token}
+            onComicSaved={handleComicSaved}
+            onJump={jumpToComic}
+          />
+          <CollectionFilter
+            query={query}
+            onQuery={setQuery}
+            active={activeFilters}
+            onActive={setActiveFilters}
+            shown={shownCount}
+            total={totalComics}
+            characters={matchingCharacters}
+            disabled={isEditMode}
+          />
           {isOwner && (
-            <div className="comic-actions">
+            <div className={`comic-actions${isEditMode ? " is-editing" : ""}`}>
               <button
-                className={`edit-mode-button ${isEditMode ? "active" : ""}`}
-                onClick={() => setIsEditMode(!isEditMode)}
+                className={`btn ${isEditMode ? "btn--yellow" : ""}`}
+                onClick={() => (isEditMode ? setIsEditMode(false) : startReorder())}
                 aria-pressed={isEditMode}
                 type="button"
               >
-                {isEditMode ? "Done" : "Edit Order"}
+                {isEditMode ? "Done reordering" : "Reorder"}
               </button>
 
               <Dialog.Root open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <Dialog.Trigger asChild>
-                  <button className="add-comic-button" type="button">
-                    Add Comic
+                  <button className="btn btn--red" type="button">
+                    + Add comic
                   </button>
                 </Dialog.Trigger>
                 <Dialog.Portal>
                   <Dialog.Overlay className="DialogOverlay" />
-                  <Dialog.Content className="DialogContent">
-                    <Dialog.Close asChild>
-                      <button className="IconButton" aria-label="Close">
-                        X
-                      </button>
-                    </Dialog.Close>
+                  <Dialog.Content className="DialogContent" aria-describedby={undefined}>
+                    <div className="sheet-bar">
+                      <Dialog.Title className="sheet-bar-label">New comic</Dialog.Title>
+                      <div className="sheet-bar-actions">
+                        <Dialog.Close asChild>
+                          <button className="icon-btn" aria-label="Close" type="button">
+                            ✕
+                          </button>
+                        </Dialog.Close>
+                      </div>
+                    </div>
                     <AddComic
                       onClose={() => setIsModalOpen(false)}
                       onComicSaved={handleComicSaved}
@@ -240,29 +537,48 @@ const ComicListDesktop = ({ isOwner = false, token = null }) => {
 
           <DndContext
             sensors={sensors}
-            collisionDetection={closestCorners}
+            collisionDetection={collisionDetection}
+            onDragStart={onDragStart}
+            onDragMove={trackDropTarget}
+            onDragOver={trackDropTarget}
             onDragEnd={onDragEnd}
+            onDragCancel={onDragCancel}
+            autoScroll={{ threshold: { x: 0, y: 0.18 }, acceleration: 14 }}
           >
-            {eras.map((era) => (
-              <div id={era} key={era} className="era-section">
+            <div className={activeId ? "is-dragging-any" : undefined}>
+            {filtering && shownEraData.length === 0 && (
+              <div className="cf-empty">
+                <strong>No books match</strong>
+                Try fewer words or turn off a filter.
+              </div>
+            )}
+            {shownEraData.map(({ era, num, id, comics: eraComics, ids, stats, total }) => {
+              const collapsed = !filtering && isCollapsed(era);
+              return (
+              <section id={id} key={id} className="era-section">
+                <EraDropZone era={era} enabled={isEditMode} isTarget={!!dropTarget && !dropTarget.id && dropTarget.era === era} dragging={!!activeId}>
                 <EraTitle
-                  era={era}
-                  purchasedComics={getEraStatistics(era).purchasedComics}
-                  totalComics={
-                    comics.filter((comic) => comic.ERA === era).length
-                  }
-                  totalCost={getEraStatistics(era).totalCost}
-                  totalPages={getEraStatistics(era).totalPages}
-                  averageRating={getEraStatistics(era).averageRating}
+                  era={era || "Uncategorized"}
+                  index={num}
+                  purchasedComics={stats.purchasedComics}
+                  totalComics={total ?? eraComics.length}
+                  totalCost={stats.totalCost}
+                  totalPages={stats.totalPages}
+                  averageRating={stats.averageRating}
+                  collapsed={collapsed}
+                  onToggle={() => toggleEra(era)}
+                  controlsId={`${id}-body`}
                 />
-                <SortableContext
-                  items={comics.filter((c) => c.ERA === era).map((c) => c._id)}
-                  strategy={verticalListSortingStrategy}
+                </EraDropZone>
+                <div
+                  id={`${id}-body`}
+                  className={`era-body${collapsed ? " is-collapsed" : ""}`}
+                  inert={collapsed ? "" : undefined}
                 >
+                <div className="era-body-inner">
+                <SortableContext items={ids} strategy={noShuffle}>
                   <div className="comic-grid">
-                    {comics
-                      .filter((comic) => comic.ERA === era)
-                      .map((comic) => (
+                    {eraComics.map((comic) => (
                         <SortableComic
                           key={comic._id}
                           comic={comic}
@@ -271,82 +587,129 @@ const ComicListDesktop = ({ isOwner = false, token = null }) => {
                           token={token}
                           handleComicDeleted={handleComicDeleted}
                           handleComicSaved={handleComicSaved}
+                          dropSide={dropTarget?.id === comic._id ? dropTarget.side : null}
+                          isSource={activeId === comic._id}
                         />
                       ))}
                   </div>
                 </SortableContext>
-              </div>
-            ))}
+                </div>
+                </div>
+              </section>
+              );
+            })}
+            </div>
+
+            <DragOverlay dropAnimation={null}>
+              {activeComic ? (
+                <div className={`drag-ghost${activeComic.EVENT ? " drag-ghost--event" : ""}`}>
+                  <img src={coverSrc(activeComic.COVER_ART)} alt="" />
+                  <span className="drag-ghost-title">{activeComic.TITLE}</span>
+                </div>
+              ) : null}
+            </DragOverlay>
           </DndContext>
+
+          {toast && (
+            <div className={`move-toast${toast.error ? " is-error" : ""}`} role="status" aria-live="polite">
+              <span>{toast.message}</span>
+              {toast.undo && (
+                <button type="button" className="move-toast-undo" onClick={toast.undo}>
+                  Undo
+                </button>
+              )}
+              <button type="button" className="move-toast-close" aria-label="Dismiss" onClick={() => setToast(null)}>
+                ×
+              </button>
+            </div>
+          )}
         </div>
-      </div>
+      </main>
     </>
   );
 };
 
-const SortableComic = ({
+// An era header doubles as a drop target: "put it at the end of this era".
+const EraDropZone = ({ era, enabled, isTarget, dragging, children }) => {
+  const { setNodeRef } = useDroppable({
+    id: `era-drop:${era ?? ""}`,
+    data: { era },
+    disabled: !enabled,
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`era-drop${enabled && dragging ? " is-armed" : ""}${isTarget ? " is-target" : ""}`}
+    >
+      {children}
+      {enabled && dragging && (
+        <span className="era-drop-hint" aria-hidden="true">
+          Drop here to move to the end of this era
+        </span>
+      )}
+    </div>
+  );
+};
+
+// The card itself only re-renders when its own comic changes. While
+// dragging, dnd-kit re-renders every sortable each time the pointer crosses
+// onto a new cover; without this every one of ~300 cards re-rendered too.
+const CardBody = memo(({ comic, isOwner, token, onSaved, onDeleted }) =>
+  comic.EVENT ? (
+    <EventCard
+      comic={comic}
+      isOwner={isOwner}
+      token={token}
+      onComicSaved={onSaved}
+      onComicDeleted={onDeleted}
+    />
+  ) : (
+    <ComicCardMobile
+      comic={comic}
+      isOwner={isOwner}
+      token={token}
+      onComicSaved={onSaved}
+      onComicDeleted={onDeleted}
+    />
+  )
+);
+
+const EDIT_STYLE = { touchAction: "manipulation", cursor: "grab" };
+
+const SortableComic = memo(function SortableComic({
   comic,
   isEditMode,
   isOwner,
   token,
   handleComicSaved,
   handleComicDeleted,
-}) => {
-  const { attributes, listeners, setNodeRef, transform, transition } =
-    useSortable({ id: comic._id, disabled: !isEditMode });
-
-  // State to track window width
-  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
-
-  // Update window width on resize
-  useEffect(() => {
-    const handleResize = () => setWindowWidth(window.innerWidth);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  // Apply grid column span dynamically based on screen width
-  const getGridColumnSpan = () => {
-    if (windowWidth <= 768) return comic.EVENT ? "span 3" : "span 1"; // Mobile (≤768px)
-    if (windowWidth <= 1300) return comic.EVENT ? "span 7" : "span 1"; // Tablet (≤1300px)
-    return comic.EVENT ? "span 10" : "span 1"; // Desktop (default)
-  };
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    touchAction: "none",
-    gridColumn: getGridColumnSpan(), // Dynamically set grid span based on window width
-    width: "100%", // Ensure it stretches properly
-    cursor: isEditMode ? "grab" : "pointer", // Show hand when dragging is enabled
-  };
+  dropSide,
+  isSource,
+}) {
+  const { attributes, listeners, setNodeRef } = useSortable({
+    id: comic._id,
+    disabled: !isEditMode,
+  });
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
+      id={comicDomId(comic._id)}
+      style={isEditMode ? EDIT_STYLE : undefined}
       {...(isEditMode ? { ...attributes, ...listeners } : {})}
-      className="sortable-item"
+      className={`sortable-item${comic.EVENT ? " sortable-item--event" : ""}${
+        dropSide ? ` drop-${dropSide}` : ""
+      }${isSource ? " is-drag-source" : ""}`}
     >
-      {comic.EVENT ? (
-        <EventCard
-          comic={comic}
-          isOwner={isOwner}
-          token={token}
-          onComicSaved={handleComicSaved}
-          onComicDeleted={handleComicDeleted}
-        />
-      ) : (
-        <ComicCardMobile
-          comic={comic}
-          isOwner={isOwner}
-          token={token}
-          onComicSaved={handleComicSaved}
-          onComicDeleted={handleComicDeleted}
-        />
-      )}
+      <CardBody
+        comic={comic}
+        isOwner={isOwner}
+        token={token}
+        onSaved={handleComicSaved}
+        onDeleted={handleComicDeleted}
+      />
     </div>
   );
-};
+});
 
 export default ComicListDesktop;

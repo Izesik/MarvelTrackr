@@ -1,0 +1,174 @@
+.era-nav {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 115;
+  background: var(--paper);
+  border-bottom: var(--line);
+}
+
+.era-nav-inner {
+  max-width: 1200px;
+  height: var(--eranav-h);
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Wrapper that holds the track plus the edge arrows */
+.era-nav-scroller {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.era-nav-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* fade the edges so it's clear the strip scrolls */
+}
+
+/* Fade whichever edge has more chips beyond it */
+.era-nav-scroller.can-right .era-nav-track {
+  mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+}
+
+.era-nav-scroller.can-left .era-nav-track {
+  mask-image: linear-gradient(to right, transparent, #000 56px);
+}
+
+.era-nav-scroller.can-left.can-right .era-nav-track {
+  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+}
+
+.era-nav-track::-webkit-scrollbar {
+  display: none;
+}
+
+.era-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 9px 4px;
+  border: 1.5px solid transparent;
+  color: var(--ink-3);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
+}
+
+.era-chip:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.era-chip-num {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.era-chip-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 72;
+  font-size: 0.98rem;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+/* Collapsed eras fade back, like a closed longbox */
+.era-chip.is-collapsed:not(.is-active):not(:hover) {
+  color: var(--ink-4);
+}
+
+.era-chip.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.era-nav-all {
+  flex-shrink: 0;
+  padding: 5px 0 4px 12px;
+  border: none;
+  border-left: 1.5px solid var(--ink-4);
+  background: none;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.era-nav-all:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .era-nav-inner {
+    padding: 0 0 0 14px;
+    gap: 8px;
+  }
+
+  .era-nav-all {
+    padding-right: 12px;
+  }
+}
+
+/* ---------- Edge arrows ---------- */
+.era-nav-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-top: -13px;
+  padding: 0 0 2px;
+  background: var(--card);
+  color: var(--ink);
+  border: var(--line);
+  box-shadow: 2px 2px 0 var(--shadow-ink);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.era-nav-arrow:hover {
+  background: var(--yellow);
+  color: var(--on-accent);
+}
+
+.era-nav-arrow--left { left: 0; }
+.era-nav-arrow--right { right: 0; }
+
+.era-nav-scroller.can-left .era-nav-arrow--left,
+.era-nav-scroller.can-right .era-nav-arrow--right {
+  display: inline-flex;
+}
+
+/* Touch screens swipe the strip directly; arrows would just crowd it */
+@media (hover: none) {
+  .era-nav-scroller .era-nav-arrow {
+    display: none !important;
+  }
+}

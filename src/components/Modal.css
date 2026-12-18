@@ -1,261 +1,314 @@
-/* ===== Modal overlay ===== */
+/* ---------- Overlay + sheet ---------- */
 .DialogOverlay {
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   position: fixed;
   inset: 0;
   z-index: 1000;
+  background: var(--scrim);
+  animation: overlay-in 0.15s ease-out;
 }
 
-/* ===== Modal sheet ===== */
 .DialogContent {
-  background: #111318;
-  border: 1.5px solid #1c2030;
-  border-top: 4px solid #e11d48;
-  border-bottom: none;
-  border-radius: 0;
-  padding: 8px 24px 40px;
-  width: 90%;
-  max-width: 760px;
-  max-height: 88vh;
   position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  box-shadow: 0 -16px 56px rgba(0, 0, 0, 0.6);
   z-index: 1001;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
   overflow-y: auto;
+  background: var(--paper);
+  border: var(--line-thick);
+  box-shadow: 10px 10px 0 var(--shadow-ink);
+  padding: 0 24px 26px;
+  animation: sheet-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Drag indicator pill */
-.DialogContent::before {
-  content: "";
+.DialogContent:focus {
+  outline: none;
+}
+
+@keyframes overlay-in {
+  from { opacity: 0; }
+}
+
+@keyframes sheet-in {
+  from { opacity: 0; transform: translate(-50%, -46%); }
+}
+
+/* Top bar: context on the left, actions on the right */
+.sheet-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -24px 22px;
+  padding: 12px 14px 12px 24px;
+  background: var(--paper-2);
+  border-bottom: var(--line);
+}
+
+.sheet-bar-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet-bar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- Read-only detail view ---------- */
+.detail {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  column-gap: 24px;
+}
+
+.detail-cover img {
   display: block;
-  width: 32px;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 0;
-  margin: 12px auto 22px;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: var(--line);
+  box-shadow: var(--shadow);
+  background: var(--paper-2);
 }
 
-/* ===== Icon buttons (gear, trash) ===== */
-.edit-icon {
-  position: absolute;
-  top: 18px;
-  right: 56px;
-  width: 28px;
-  height: 28px;
+.detail-body {
+  min-width: 0;
+}
+
+.detail-title {
+  margin: 0 0 12px;
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  overflow-wrap: anywhere;
+}
+
+.detail-tags {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1.5px solid rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
-  color: #64748b;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
 }
 
-.edit-icon:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #f1f5f9;
-}
-
-.edit-icon[aria-label="Delete Comic"] {
-  color: #e11d48;
-  background: rgba(225, 29, 72, 0.07);
-  border-color: rgba(225, 29, 72, 0.25);
-}
-
-.edit-icon[aria-label="Delete Comic"]:hover {
-  background: rgba(225, 29, 72, 0.15);
-  border-color: rgba(225, 29, 72, 0.45);
-}
-
-/* ===== Close button ===== */
-.IconButton {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  width: 28px;
-  height: 28px;
+.detail-rating {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1.5px solid rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
-  color: #64748b;
+  gap: 2px;
+  margin-bottom: 12px;
+  font-size: 1.1rem;
+}
+
+.detail-rating span {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+.detail-issues {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1.5px dashed var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.detail-description {
+  grid-column: 1 / -1;
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: var(--line);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+
+/* Drop cap — a small nod to old letter columns */
+.detail-description::first-letter {
+  float: left;
+  margin: 4px 8px 0 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variation-settings: 'wdth' 70;
+  font-size: 3.2rem;
+  line-height: 0.8;
+  color: var(--red);
+}
+
+.detail-characters {
+  grid-column: 1 / -1;
+  margin-top: 18px;
+}
+
+.detail-subhead {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.detail-subhead a {
+  margin-left: 8px;
+  color: var(--ink-3);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.detail-subhead a:hover {
+  color: var(--red);
+}
+
+.detail-characters ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-characters li a {
+  display: block;
+  padding: 3px 9px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.detail-characters li a:hover {
+  background: var(--yellow);
+  color: var(--on-accent);
+}
+
+.detail-buy {
+  grid-column: 1 / -1;
+  margin-top: 22px;
+  padding: 12px 16px 11px;
+  font-size: 1.05rem;
+}
+
+/* ---------- Phones: bottom sheet ---------- */
+@media (max-width: 640px) {
+  .DialogContent {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    transform: none;
+    width: 100%;
+    max-height: 90vh;
+    border-width: 3px 0 0;
+    box-shadow: 0 -6px 0 var(--shadow-ink);
+    padding: 0 16px 28px;
+    animation-name: sheet-up;
+  }
+
+  @keyframes sheet-up {
+    from { transform: translateY(30px); opacity: 0; }
+  }
+
+  .sheet-bar {
+    margin: 0 -16px 18px;
+    padding: 10px 10px 10px 16px;
+  }
+
+  .detail {
+    grid-template-columns: 100px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+}
+
+/* ---------- Read toggle (owner only) ---------- */
+.read-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 7px 14px 6px 8px;
+  background: var(--card);
+  color: var(--ink);
+  border: var(--line);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 80;
+  font-size: 0.95rem;
+  text-transform: uppercase;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: transform 0.1s ease, background 0.12s;
+}
+
+.read-toggle:hover {
+  background: var(--yellow);
+  color: var(--on-accent);
+}
+
+.read-toggle:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.read-toggle:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.read-toggle-box {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  font-size: 0.85rem;
   line-height: 1;
 }
 
-.IconButton:hover {
-  background: rgba(225, 29, 72, 0.12);
-  border-color: rgba(225, 29, 72, 0.35);
-  color: #e11d48;
+.read-toggle.is-read {
+  background: var(--ink);
+  color: var(--paper);
 }
 
-/* ===== Detail-view modal (read-only) ===== */
-.modal-cover-art-container {
-  display: flex;
-  justify-content: center;
+.read-toggle.is-read .read-toggle-box {
+  background: var(--yellow);
+  color: var(--on-accent);
+  border-color: var(--yellow);
+}
+
+.read-date {
+  display: inline-flex;
   align-items: center;
-  margin-right: 20px;
-  position: relative;
-  width: 100px;
-  height: 150px;
-  flex-shrink: 0;
-}
-
-.modal-cover-art {
-  width: 100%;
-  height: 100%;
-  margin-right: 20px;
-}
-
-.modal-top-section {
-  display: flex;
-  margin-bottom: 16px;
-}
-
-.modal-comic-details {
-  flex: 1;
-  text-align: left;
-}
-
-.modal-comic-card-title {
-  font-family: 'Bebas Neue', Impact, 'Arial Black', sans-serif;
-  font-size: 1.5rem;
-  font-weight: 400;
-  letter-spacing: 2px;
-  color: #f8fafc;
-  margin: 0 0 8px;
-  line-height: 1.1;
-}
-
-.modal-comic-card-subtitle {
-  font-family: inherit;
-  font-size: 0.7em;
-  letter-spacing: 1px;
-  color: #4b5563;
-  font-weight: 400;
-}
-
-.page-count {
-  display: flex;
-  align-items: center;
-  margin-bottom: 10px;
-  color: #64748b;
-  font-size: 0.78rem;
-  line-height: 1.4;
-}
-
-.issues {
-  display: flex;
-  align-items: center;
-  margin-bottom: 10px;
-  color: #64748b;
-  font-size: 0.75rem;
-}
-
-.star-rating {
-  display: flex;
-  align-items: center;
-  margin-bottom: 10px;
-  color: #f59e0b;
-  gap: 1px;
-}
-
-.star-rating span {
-  font-size: 0.78rem;
-  color: #4b5563;
-}
-
-.star {
-  font-size: 1em;
-  color: #2a2e3d;
-}
-
-.star.filled,
-.star.half-filled {
-  color: #f59e0b;
-}
-
-/* Format/status badge in view mode */
-.modal-status {
-  display: inline-block;
-  padding: 4px 10px;
-  font-size: 0.68rem;
-  font-weight: 700;
+  gap: 8px;
+  margin: 8px 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 1px;
-  border: 1.5px solid transparent;
-  border-radius: 2px;
-  margin-bottom: 10px;
+  color: var(--ink-3);
 }
 
-.modal-reading-status {
-  background: rgba(225, 29, 72, 0.12);
-  border-color: rgba(225, 29, 72, 0.35);
-  color: #fda4af;
+.read-date input {
+  width: auto;
+  padding: 5px 8px;
+  font-size: 0.82rem;
 }
 
-.hardcover {
-  background: rgba(37, 99, 235, 0.12);
-  border-color: rgba(37, 99, 235, 0.35);
-  color: #93c5fd;
-}
-
-.paperback {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #94a3b8;
-}
-
-.modal-description {
-  font-size: 0.83rem;
-  line-height: 1.55;
-  margin-top: 12px;
-  color: #94a3b8;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  padding-top: 12px;
-}
-
-/* Buy button */
-.comic-card-buy-button {
-  display: block;
-  text-align: center;
-  margin-top: 20px;
-  padding: 10px 20px;
-  background: rgba(245, 158, 11, 0.1);
-  border: 1.5px solid rgba(245, 158, 11, 0.35);
-  border-radius: 2px;
-  color: #f59e0b;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.comic-card-buy-button:hover {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: rgba(245, 158, 11, 0.55);
-}
-
-@media (max-width: 769px) {
-  .DialogContent {
-    width: 100%;
-    max-width: 100%;
-    padding: 8px 16px 40px;
-  }
+.read-date-text {
+  margin: 6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-3);
 }

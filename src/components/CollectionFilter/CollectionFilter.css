@@ -1,0 +1,199 @@
+.cf {
+  position: sticky;
+  top: calc(var(--header-h) + var(--eranav-h));
+  z-index: 40;
+  margin: 0 -14px 34px;
+  padding: 10px 14px;
+  background: var(--paper);
+  border-bottom: 2px solid transparent;
+  transition: border-color 0.15s;
+}
+
+.cf.is-filtering {
+  border-bottom-color: var(--ink);
+}
+
+.cf.is-disabled {
+  opacity: 0.55;
+}
+
+.cf-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.cf-search {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 440px;
+}
+
+.cf-search svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.cf-search input {
+  width: 100%;
+  padding: 10px 38px 9px 38px;
+  background: var(--card);
+  border: var(--line-thick);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  box-shadow: 4px 4px 0 var(--shadow-ink);
+}
+
+.cf-search input:focus {
+  outline: 3px solid var(--yellow);
+  outline-offset: 1px;
+}
+
+.cf-search kbd {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 6px;
+  border: 1.5px solid var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.cf-search input:focus ~ kbd,
+.cf-search input:not(:placeholder-shown) ~ kbd {
+  display: none;
+}
+
+.cf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cf-chip {
+  padding: 6px 11px 5px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 80;
+  font-size: 0.84rem;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.cf-chip:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--shadow-ink);
+}
+
+.cf-chip.is-on {
+  background: var(--ink);
+  color: var(--yellow);
+}
+
+.cf-chip:disabled {
+  cursor: not-allowed;
+}
+
+.cf-status {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--ink-2);
+}
+
+.cf-status strong {
+  color: var(--red);
+  font-size: 0.9rem;
+}
+
+.cf-chars a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.cf-chars a:hover {
+  color: var(--red);
+}
+
+.cf-clear {
+  margin-left: auto;
+  padding: 2px 8px;
+  background: none;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.cf-clear:hover {
+  background: var(--yellow);
+  color: var(--on-accent);
+}
+
+.cf-empty {
+  padding: 40px 0 60px;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.cf-empty strong {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  /* too tall to pin on a phone; it scrolls away with the page */
+  .cf {
+    position: static;
+    margin: 0 -14px 24px;
+  }
+
+  .cf-search {
+    max-width: none;
+  }
+
+  .cf-search kbd {
+    display: none;
+  }
+
+  .cf-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -14px;
+    padding: 0 14px 2px;
+  }
+
+  .cf-chip {
+    flex: none;
+  }
+}

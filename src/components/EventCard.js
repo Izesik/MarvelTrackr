@@ -1,158 +1,51 @@
-import React, { useState, useEffect } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
-import { Cross2Icon, GearIcon, TrashIcon } from '@radix-ui/react-icons';
-import './EventCard.css';
-import './Modal.css';
-import { renderStars, getStatusBar } from '../utils/utils';
-import AddComic from './AddComic';
+import React, { useState } from "react";
+import "./EventCard.css";
+import { coverSrc, StatusTag } from "../utils/utils";
+import ComicDetailModal from "./ComicDetailModal";
 
-const EventCardDesktop = ({ comic, updateComic, isOwner, token, onComicSaved, onComicDeleted }) => {
-    const purchaseStatusClass = comic["PURCHASE_STATUS"] ? `event-status-purchase ${comic["PURCHASE_STATUS"].toLowerCase().replace(' ', '-')}` : '';
-    const isReadingClass = comic.IsReading ? 'event-status-reading' : '';
-    const [isMobile, setIsMobile] = useState(window.innerWidth <= 1300);
-    const [isModalOpen, setModalOpen] = useState(false);
-    const [isEditing, setIsEditing] = useState(false);
+// Full-width row that marks a crossover event in the reading order.
+const EventCard = ({ comic, isOwner, token, onComicSaved, onComicDeleted }) => {
+  const [isModalOpen, setModalOpen] = useState(false);
 
-    const handleResize = () => {
-        setIsMobile(window.innerWidth <= 1300);
-    };
+  return (
+    <>
+      <button
+        type="button"
+        className={`event-card ${comic.PURCHASE_STATUS === "Purchased" ? "is-owned" : ""}`}
+        onClick={() => setModalOpen(true)}
+      >
+        <span className="event-card-flag" aria-hidden="true">
+          Event
+        </span>
+        <img
+          className="event-card-cover"
+          src={coverSrc(comic.COVER_ART)}
+          alt=""
+          loading="lazy"
+          draggable="false"
+        />
+        <span className="event-card-text">
+          <span className="event-card-title display">{comic.TITLE}</span>
+          {comic.YEAR && <span className="event-card-year">{comic.YEAR}</span>}
+        </span>
+        <span className="event-card-tags">
+          {comic.IsReading && <span className="tag tag--reading">Reading</span>}
+          {comic.READ && <span className="tag tag--read">✓ Read</span>}
+          <StatusTag status={comic.PURCHASE_STATUS} showUnowned />
+        </span>
+      </button>
 
-    useEffect(() => {
-        window.addEventListener('resize', handleResize);
-        return () => {
-          window.removeEventListener('resize', handleResize);
-        };
-    }, []);
-
-    const handleCardClick = () => {
-        setModalOpen(true);
-    };
-
-    const handleCloseModal = () => {
-        setModalOpen(false);
-        setIsEditing(false); // Reset edit mode when closing
-    };
-
-    const handleEditClick = () => {
-        setIsEditing(true);
-    };
-
-    const handleDelete = async (comicId) => {
-        const isConfirmed = window.confirm("Are you sure you want to delete this comic?");
-        if (!isConfirmed) return;
-    
-        const response = await fetch(`/api/comics/${comicId}`, {
-            method: 'DELETE',
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-    
-        if (response.ok) {
-            onComicDeleted(comicId); // ✅ Remove the comic from the UI
-            setModalOpen(false); // ✅ Close the modal
-        } else {
-            console.error('Error deleting comic');
-        }
-    };
-
-    const purchaseStatus = comic["PURCHASE_STATUS"];
-
-    return (
-        <div className="event-card" onClick={handleCardClick}>
-            <img className="event-cover-art" src={`http://localhost:5000${comic["COVER_ART"]}` || "/images/defaultcover.webp"} alt={`${comic.TITLE} cover art`} loading='lazy' />
-            <div className="event-card-details">
-                <div className="event-card-title">{comic.TITLE}</div>
-                {comic["PURCHASE_STATUS"] && (
-                    <div className={purchaseStatusClass}>
-                        {comic["PURCHASE_STATUS"]}
-                    </div>
-                )}
-                {comic.IsReading && (
-                    <div className={isReadingClass}>
-                        Currently Reading
-                    </div>
-                )}
-            </div>
-            <Dialog.Root open={isModalOpen} onOpenChange={setModalOpen}>
-                <Dialog.Portal>
-                    <Dialog.Overlay className="DialogOverlay" />
-                    <Dialog.Content className="DialogContent">
-                        <Dialog.Close asChild>
-                            <button className="IconButton" onClick={handleCloseModal} aria-label="Close">
-                                <Cross2Icon />
-                            </button>
-                        </Dialog.Close>
-
-                        {/* Edit Button — only visible to owner */}
-                        {isOwner && !isEditing && (
-                            <button className="edit-icon" onClick={handleEditClick}>
-                                <GearIcon />
-                            </button>
-                        )}
-
-                        {isOwner && isEditing ? (
-                           <>
-                           {/* Trash Can Button (Only when editing an existing comic) */}
-                           {comic && (
-                             <button className="edit-icon" onClick={() => handleDelete(comic._id)} aria-label="Delete Comic">
-                               <TrashIcon />
-                             </button>
-                           )}
-
-                           {/* AddComic Component */}
-                           <AddComic
-                             comic={comic}
-                             onClose={handleCloseModal}
-                             updateComic={updateComic}
-                             onComicSaved={onComicSaved}
-                             onComicDeleted={onComicDeleted}
-                             token={token}
-                           />
-                         </>
-                        ) : (
-                            <>
-                                <div className="modal-top-section">
-                                    <div className="modal-cover-art-container">
-                                        <img className="cover-art-mobile" src={`http://localhost:5000${comic["COVER_ART"]}` || "/images/defaultcover.webp"} alt={`${comic.TITLE} cover art`} loading='lazy' />
-                                        {getStatusBar(purchaseStatus)}
-                                    </div>
-                                    <div className="modal-comic-details">
-                                        <h3 className="modal-comic-card-title">{comic.TITLE} <span className='modal-comic-card-subtitle'>{comic.YEAR}</span></h3>
-                                        <div className="star-rating">
-                                           {comic.RATING && comic.RATING > 0 ? renderStars(comic.RATING) : <span>Not Yet Rated</span>}
-                                        </div>
-                                        <div className={`modal-status ${comic["HARDCOVER"] ? comic["HARDCOVER"].toLowerCase() : ''}`}>
-                                            {comic["HARDCOVER"]}
-                                        </div>
-                                        {comic.IsReading && (
-                                            <div className="modal-status modal-reading-status">
-                                                Currently Reading
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                                <p className="modal-description">{comic.DESCRIPTION}</p>
-                                {!isMobile && (
-                                    <p className="modal-description">
-                                        KEY CHARACTERS: {comic["KEY_CHARACTERS"].join(', ')}
-                                    </p>
-                                )}
-                                {comic.ISSUES !== "No issues information available" && (
-                                    <div className="issues">
-                                        <span>{comic.ISSUES}</span>
-                                    </div>
-                                )}
-                                {comic.LINK && (
-                                    <a href={comic.LINK} className="comic-card-buy-button" target="_blank" rel="noopener noreferrer">
-                                        Buy on Amazon
-                                    </a>
-                                )}
-                            </>
-                        )}
-                    </Dialog.Content>
-                </Dialog.Portal>
-            </Dialog.Root>
-        </div>
-    );
+      <ComicDetailModal
+        comic={comic}
+        open={isModalOpen}
+        onOpenChange={setModalOpen}
+        isOwner={isOwner}
+        token={token}
+        onComicSaved={onComicSaved}
+        onComicDeleted={onComicDeleted}
+      />
+    </>
+  );
 };
 
-export default EventCardDesktop;
+export default EventCard;

@@ -1,0 +1,1042 @@
+/* ------------------------------------------------------------------
+   Horizontal "track" view of the timeline.
+   Events sit above the spine, key reads hang below it, ordinary books
+   are ticks on the line.
+   ------------------------------------------------------------------ */
+/* --tt-h, --tt-spine and the cover sizes are set inline by TimelineTrack.js */
+
+.tt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.tt-zoom {
+  display: inline-flex;
+  border: var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.tt-zoom button {
+  padding: 5px 11px 4px;
+  border: none;
+  background: var(--card);
+  color: var(--ink-3);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 78;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tt-zoom button + button {
+  border-left: 1.5px solid var(--ink);
+}
+
+.tt-zoom button:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.tt-zoom button.is-active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.tt-zoom .tt-zoom-step {
+  min-width: 32px;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.tt-zoom button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tt-hint {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-3);
+}
+
+.tt-hint kbd {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1.5px solid var(--ink-3);
+  font-family: inherit;
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+/* ---------- Viewport ---------- */
+.tt-viewport {
+  position: relative;
+  height: var(--tt-h);
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--card);
+  border: var(--line-thick);
+  box-shadow: var(--shadow-lg);
+  cursor: grab;
+  scrollbar-width: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tt-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.tt-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.tt-viewport.is-dragging * {
+  cursor: grabbing !important;
+}
+
+.tt-viewport:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.tt-canvas {
+  position: relative;
+  height: 100%;
+}
+
+/* ---------- Era bands ---------- */
+.tt-era {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px dashed var(--ink-4);
+  /* clip (not hidden) so the sticky label still pins to the viewport */
+  overflow: clip;
+}
+
+.tt-era:nth-child(even) {
+  background: color-mix(in srgb, var(--paper-2) 55%, transparent);
+}
+
+.tt-era-label {
+  position: sticky;
+  left: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: calc(100% - 20px);
+  margin: 10px 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 72;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.tt-era-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tt-era-num {
+  padding: 1px 5px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.tt-era-span {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.7rem;
+  color: var(--ink-3);
+}
+
+/* ---------- Spine ---------- */
+.tt-spine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--tt-spine) - 2px);
+  height: 4px;
+  background: var(--ink);
+}
+
+/* ---------- Ordinary books: ticks on the line ---------- */
+.tt-book {
+  position: absolute;
+  top: calc(var(--tt-spine) - 11px);
+  width: var(--tt-tick);
+  height: 22px;
+  margin-left: calc(var(--tt-tick) / -2);
+  padding: 0;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s;
+}
+
+.tt-book.is-owned {
+  background: var(--green);
+}
+
+.tt-book.is-reading {
+  background: var(--red);
+}
+
+.tt-book:hover {
+  transform: scaleY(1.5);
+  background: var(--yellow);
+}
+
+/* ---------- Events + key reads ---------- */
+.tt-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+/* Events stand above the spine */
+.tt-node--event {
+  bottom: calc(var(--tt-h) - var(--tt-spine) - 13px);
+}
+
+/* Key reads hang below it */
+.tt-node--key {
+  top: calc(var(--tt-spine) - 13px);
+  flex-direction: column-reverse;
+}
+
+.tt-node-cover {
+  display: block;
+  border: var(--line);
+  background: var(--paper-2);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tt-node-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.tt-node--event .tt-node-cover {
+  width: var(--tt-event-w);
+  height: var(--tt-event-h);
+}
+
+.tt-node--key .tt-node-cover {
+  width: var(--tt-key-w);
+  height: var(--tt-key-h);
+}
+
+.tt-node-stem {
+  width: 2px;
+  height: 18px;
+  background: var(--ink);
+}
+
+.tt-node--key .tt-node-stem {
+  height: 14px;
+}
+
+.tt-node-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* diamond for events */
+.tt-node--event .tt-node-mark {
+  width: 20px;
+  height: 20px;
+  margin-bottom: 3px;
+  background: var(--card);
+  border: 3px solid var(--ink);
+  transform: rotate(45deg);
+}
+
+.tt-node--event.is-owned .tt-node-mark {
+  background: var(--red);
+}
+
+/* star for key reads */
+.tt-node--key .tt-node-mark {
+  width: 26px;
+  height: 26px;
+}
+
+.tt-node--key .tt-node-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tt-node--key .tt-node-mark path {
+  fill: var(--yellow);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.tt-node-year {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-bottom: 4px;
+}
+
+.tt-node--key .tt-node-year {
+  margin: 4px 0 0;
+}
+
+/* owned covers get the little green corner tab */
+.tt-node.is-owned .tt-node-cover {
+  position: relative;
+}
+
+.tt-node.is-owned .tt-node-cover::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 13px;
+  height: 13px;
+  background: var(--green);
+  border: 2px solid var(--ink);
+}
+
+.tt-node:hover .tt-node-cover {
+  transform: translateY(-3px) rotate(-1.5deg);
+  box-shadow: 5px 5px 0 var(--shadow-ink);
+}
+
+.tt-node--key:hover .tt-node-cover {
+  transform: translateY(3px) rotate(1.5deg);
+}
+
+/* the selected moment pops */
+.tt-node.is-selected .tt-node-cover {
+  outline: 4px solid var(--yellow);
+  outline-offset: 3px;
+  transform: translateY(-5px) scale(1.06);
+  box-shadow: 6px 6px 0 var(--shadow-ink);
+}
+
+.tt-node--key.is-selected .tt-node-cover {
+  transform: translateY(5px) scale(1.06);
+}
+
+.tt-node.is-selected .tt-node-year {
+  color: var(--ink);
+}
+
+/* "You are here" flag dropping from the top to the line */
+.tt-here {
+  position: absolute;
+  top: 76px;
+  height: calc(var(--tt-spine) - 76px);
+  border-left: 2px dashed var(--red);
+  pointer-events: none;
+}
+
+.tt-here span {
+  position: absolute;
+  top: 0;
+  left: -2px;
+  padding: 2px 7px 1px;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------- Minimap ---------- */
+.tt-minimap {
+  position: relative;
+  height: 30px;
+  margin-top: 14px;
+  background: var(--paper);
+  border: var(--line);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.tt-mini-era {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--ink-4);
+}
+
+.tt-mini-era:nth-child(even) {
+  background: var(--paper-2);
+}
+
+.tt-mini-mark {
+  position: absolute;
+  width: 3px;
+  margin-left: -1.5px;
+}
+
+.tt-mini-mark--event {
+  top: 3px;
+  height: 11px;
+  background: var(--red);
+}
+
+.tt-mini-mark--key {
+  bottom: 3px;
+  height: 9px;
+  background: var(--yellow);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.tt-mini-here {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 0;
+  border-left: 2px solid var(--red);
+}
+
+.tt-mini-window {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border: 2.5px solid var(--ink);
+  background: color-mix(in srgb, var(--yellow) 25%, transparent);
+  pointer-events: none;
+}
+
+/* ---------- Detail panel ---------- */
+.tt-panel {
+  margin-top: 26px;
+  background: var(--card);
+  border: var(--line-thick);
+  box-shadow: var(--shadow-lg);
+}
+
+.tt-panel--key {
+  border-left: 10px solid var(--yellow);
+}
+
+.tt-panel-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--paper-2);
+  border-bottom: var(--line);
+}
+
+.tt-panel-count {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 75;
+  font-size: 1.3rem;
+}
+
+.tt-panel-count span {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.tt-panel-main {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 24px;
+  padding: 22px 24px 24px;
+  animation: tt-panel-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes tt-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.tt-panel-cover {
+  display: block;
+  align-self: start;
+  padding: 0;
+  border: var(--line);
+  background: var(--paper-2);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transform: rotate(-1.5deg);
+  transition: transform 0.15s ease;
+}
+
+.tt-panel-cover:hover {
+  transform: rotate(0deg) scale(1.02);
+}
+
+.tt-panel-cover img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+
+.tt-panel-body {
+  min-width: 0;
+}
+
+.tt-panel-meta {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--ink-3);
+  white-space: pre-wrap;
+}
+
+.tt-panel-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tt-tag-key {
+  background: var(--yellow);
+  color: var(--on-accent);
+}
+
+.tt-panel-title {
+  margin: 0 0 12px;
+  font-size: clamp(2rem, 4.6vw, 3rem);
+  overflow-wrap: anywhere;
+}
+
+.tt-panel-text {
+  margin: 0 0 18px;
+  max-width: 66ch;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+
+.tt-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  .tt-panel-main {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px 14px 18px;
+  }
+
+  .tt-panel-text,
+  .tt-panel-actions {
+    grid-column: 1 / -1;
+  }
+
+  .tt-panel-body {
+    display: contents;
+  }
+
+  .tt-panel-meta,
+  .tt-panel-tags,
+  .tt-panel-title {
+    grid-column: 2;
+  }
+
+  .tt-panel-cover {
+    grid-row: 1 / span 3;
+  }
+
+  .tt-panel-nav .btn {
+    padding: 8px 10px 7px;
+    font-size: 0.85rem;
+  }
+}
+
+.tt-node--key.is-selected .tt-node-year {
+  margin-top: 12px;
+}
+
+/* ---------- Connecting lines ---------- */
+.tt-links {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tt-link path {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  opacity: 0.55;
+}
+
+.tt-link circle {
+  fill: var(--ink-3);
+  opacity: 0.6;
+}
+
+.tt-link.is-active path {
+  stroke: var(--red);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+.tt-link.is-active circle {
+  fill: var(--red);
+  opacity: 1;
+}
+
+/* ---------- Story beats on the track ---------- */
+.tt-beat {
+  position: absolute;
+  top: var(--tt-spine);
+  margin: 0;
+  padding: 8px 11px 7px;
+  background: var(--yellow);
+  color: var(--on-accent);
+  border: 2.5px solid var(--on-accent);
+  box-shadow: 4px 4px 0 var(--shadow-ink);
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 82;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%) rotate(-1deg);
+  pointer-events: none;
+}
+
+.tt-beat-label {
+  font-weight: 900;
+}
+
+.tt-beat-dot {
+  position: absolute;
+  top: calc(var(--tt-spine) - 5px);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  padding: 0;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  cursor: zoom-in;
+}
+
+/* ---------- Wide zoom ---------- */
+.tt--wide .tt-node-stem {
+  height: 12px;
+}
+
+.tt--wide .tt-beat {
+  font-size: 0.74rem;
+}
+
+/* ---------- Whole-timeline overview ---------- */
+.tt--overview .tt-viewport {
+  cursor: default;
+}
+
+.tt--overview .tt-book {
+  top: calc(var(--tt-spine) - 7px);
+  height: 14px;
+  border: none;
+  background: var(--ink-4);
+}
+
+.tt--overview .tt-book.is-owned {
+  background: var(--green);
+}
+
+.tt--overview .tt-book.is-reading {
+  background: var(--red);
+}
+
+.tt--overview .tt-book:hover {
+  transform: scaleY(1.8);
+  background: var(--yellow);
+}
+
+.tt--overview .tt-node--event {
+  top: calc(var(--tt-spine) - var(--lift) - 8px);
+  bottom: auto;
+}
+
+.tt--overview .tt-node--key {
+  top: calc(var(--tt-spine) + var(--lift) - 8px);
+}
+
+/* stems back to the spine */
+.tt--overview .tt-node::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 1.5px;
+  margin-left: -0.75px;
+  height: calc(var(--lift) - 8px);
+  background: var(--ink-3);
+}
+
+.tt--overview .tt-node--event::before {
+  top: 16px;
+}
+
+.tt--overview .tt-node--key::before {
+  bottom: 16px;
+}
+
+.tt--overview .tt-node.is-selected::before {
+  background: var(--ink);
+  width: 2.5px;
+}
+
+.tt--overview .tt-node--event .tt-node-mark {
+  width: 12px;
+  height: 12px;
+  margin: 1px 0 0;
+  border-width: 2px;
+}
+
+.tt--overview .tt-node--key .tt-node-mark {
+  width: 16px;
+  height: 16px;
+  margin-top: -1px;
+}
+
+.tt--overview .tt-node.is-selected .tt-node-mark {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.tt--overview .tt-node:hover .tt-node-mark {
+  transform: scale(1.4);
+}
+
+.tt--overview .tt-node--event:hover .tt-node-mark {
+  transform: rotate(45deg) scale(1.4);
+}
+
+.tt--overview .tt-here {
+  top: 40px;
+}
+
+.tt--overview .tt-era-label {
+  font-size: 0.8rem;
+}
+
+/* ---------- Threads in the panel ---------- */
+.tt-threads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin: 0 0 18px;
+}
+
+.tt-threads dt {
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tt-threads dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.tt-threads button {
+  padding: 4px 9px 3px;
+  background: var(--paper-2);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variation-settings: 'wdth' 80;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tt-threads button:hover {
+  background: var(--yellow);
+  color: var(--on-accent);
+}
+
+@media (max-width: 640px) {
+  .tt-threads,
+  .tt-threads + .tt-panel-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Era intro line ---------- */
+.tt-era-intro {
+  position: sticky;
+  left: 0;
+  width: min(300px, calc(100% - 20px));
+  margin: 5px 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- Toolbar actions ---------- */
+.tt-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tt-theater-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 4px;
+  background: var(--card);
+  color: var(--ink);
+  border: var(--line);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 78;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tt-theater-btn:hover {
+  background: var(--yellow);
+  color: var(--on-accent);
+}
+
+.tt-theater-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+
+/* ---------- Filled layout ----------
+   The track fills the window below the page header: track + minimap on the
+   left, the details panel on the right. Fullscreen ("theater") is the same
+   layout pinned over everything. */
+.tt.is-filled {
+  height: calc(100dvh - var(--header-h) - var(--eranav-h) - 28px);
+  min-height: 520px;
+  scroll-margin-top: calc(var(--header-h) + var(--eranav-h) + 14px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 400px);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "bar bar"
+    "stage panel";
+  gap: 14px 20px;
+}
+
+.tt.is-theater {
+  position: fixed;
+  inset: 0;
+  z-index: 500; /* above the header (120), below dialogs (1000) */
+  height: auto;
+  min-height: 0;
+  padding: 14px 20px 20px;
+  background: var(--paper);
+}
+
+.tt.is-filled .tt-toolbar {
+  grid-area: bar;
+  margin: 0;
+}
+
+.tt.is-filled .tt-stage {
+  grid-area: stage;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tt.is-filled .tt-viewport {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.tt.is-filled .tt-canvas {
+  height: var(--tt-h);
+}
+
+.tt.is-filled .tt-minimap {
+  flex: none;
+}
+
+.tt.is-filled .tt-panel {
+  grid-area: panel;
+  margin: 0;
+  overflow-y: auto;
+}
+
+.tt.is-theater .tt-panel {
+  overscroll-behavior: contain;
+}
+
+/* a narrow side panel: cover above the text */
+.tt.is-filled .tt-panel-main {
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px;
+}
+
+.tt.is-filled .tt-panel-text,
+.tt.is-filled .tt-threads,
+.tt.is-filled .tt-panel-actions {
+  grid-column: 1 / -1;
+}
+
+.tt.is-filled .tt-panel-body {
+  display: contents;
+}
+
+.tt.is-filled .tt-panel-meta,
+.tt.is-filled .tt-panel-tags,
+.tt.is-filled .tt-panel-title {
+  grid-column: 2;
+}
+
+.tt.is-filled .tt-panel-cover {
+  grid-row: 1 / span 3;
+}
+
+.tt.is-filled .tt-panel-title {
+  font-size: clamp(1.2rem, 1.8vw, 1.7rem);
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 1200px) {
+  .tt.is-filled .tt-panel-main {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+}
+
+.tt.is-filled .tt-panel-nav .btn {
+  padding: 7px 10px 6px;
+  font-size: 0.85rem;
+}
+
+/* smaller windows: panel docks under the track */
+@media (max-width: 900px) {
+  .tt.is-filled {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 38vh);
+    grid-template-areas:
+      "bar"
+      "stage"
+      "panel";
+  }
+}
+
+/* ---------- Phones: only the active zoom label shows ---------- */
+@media (max-width: 640px) {
+  .tt-zoom button:not(.tt-zoom-step):not(.is-active) {
+    display: none;
+  }
+
+  .tt-theater-btn span {
+    display: none;
+  }
+}
+
+/* ---------- Read marks ---------- */
+.tt-node-cover {
+  position: relative;
+}
+
+.tt-read-stamp {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  background: var(--ink);
+  color: var(--yellow);
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 900;
+  line-height: 1;
+  transform: rotate(-8deg);
+}
+
+/* read books: a little yellow dot sits on top of the tick */
+.tt-book.is-read::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  background: var(--yellow);
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+}
+
+.tt--overview .tt-book.is-read::before {
+  top: -5px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-width: 1px;
+}
+
+.tt--overview .tt-node.is-read .tt-node-mark {
+  box-shadow: 0 0 0 2px var(--yellow);
+}

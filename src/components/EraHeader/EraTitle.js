@@ -1,84 +1,83 @@
 import "./EraTitle.css";
+import Stars from "../Stars/Stars";
 
 const EraTitle = ({
-  era = "MODERN AGE",
-  purchasedComics = 24,
-  totalComics = 42,
-  totalCost = 347.5,
-  totalPages = 1248,
-  averageRating = 4.2,
+  era = "Untitled Era",
+  index = null,
+  purchasedComics = 0,
+  totalComics = 0,
+  totalCost = 0,
+  totalPages = 0,
+  averageRating = 0,
+  collapsed = false,
+  onToggle = null,
+  controlsId,
 }) => {
-  const numericRating = parseFloat(averageRating);
-  const hasRating = !isNaN(numericRating) && numericRating > 0;
-
-  const renderStars = (rating) => {
-    const fullStars = Math.floor(rating);
-    const hasHalf = rating % 1 !== 0;
-
-    return Array.from({ length: 5 }, (_, i) => {
-      const isFilled = i < fullStars;
-      const isHalf = i === fullStars && hasHalf;
-
-      return (
-        <svg
-          key={i}
-          className={`star ${isFilled ? "filled" : isHalf ? "half-filled" : "empty"}`}
-          viewBox="0 0 24 24"
-          fill="currentColor"
-        >
-          {isHalf && (
-            <defs>
-              <linearGradient id={`era-half-${i}`}>
-                <stop offset="50%" stopColor="#fbbf24" />
-                <stop offset="50%" stopColor="#374151" />
-              </linearGradient>
-            </defs>
-          )}
-          <path
-            fill={isHalf ? `url(#era-half-${i})` : "currentColor"}
-            d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-          />
-        </svg>
-      );
-    });
-  };
+  const rating = parseFloat(averageRating);
+  const hasRating = !Number.isNaN(rating) && rating > 0;
+  const progress = totalComics ? Math.round((purchasedComics / totalComics) * 100) : 0;
 
   return (
-    <div className="era-title">
-      <div className="era-name">{era.toUpperCase()}</div>
-
-      <div className="era-stats">
-        <div className="stat-item">
-          <span className="stat-number">
-            <strong>{purchasedComics}</strong>
-            <span className="stat-fraction"> / {totalComics}</span>
+    <header className={`era-title${collapsed ? " is-collapsed" : ""}`}>
+      <div className="era-title-main">
+        {index != null && (
+          <span className="era-index" aria-hidden="true">
+            {String(index + 1).padStart(2, "0")}
           </span>
-          <span className="stat-label">COMICS</span>
-        </div>
-
-        <div className="stat-item">
-          <span className="stat-number">
-            <strong>${totalCost.toFixed(2)}</strong>
-          </span>
-          <span className="stat-label">SPENT</span>
-        </div>
-
-        <div className="stat-item">
-          <span className="stat-number">
-            <strong>{totalPages.toLocaleString()}</strong>
-          </span>
-          <span className="stat-label">PAGES</span>
-        </div>
-
-        <div className="stat-item">
-          <span className="stat-number rating-inline">
-            {hasRating ? renderStars(numericRating) : null}
-            <strong>{hasRating ? numericRating.toFixed(1) : "—"}</strong>
-          </span>
-          <span className="stat-label">AVG RATING</span>
-        </div>
+        )}
+        <h2 className="era-name display">
+          {onToggle ? (
+            <button
+              type="button"
+              className="era-toggle"
+              onClick={onToggle}
+              aria-expanded={!collapsed}
+              aria-controls={controlsId}
+              title={collapsed ? "Show this era" : "Hide this era"}
+            >
+              {era}
+              <svg className="era-caret" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 6l5 5 5-5" />
+              </svg>
+            </button>
+          ) : (
+            era
+          )}
+        </h2>
       </div>
-    </div>
+
+      <dl className="era-stats">
+        <div className="era-stat">
+          <dt>Owned</dt>
+          <dd>
+            {purchasedComics}/{totalComics}
+            <span className="era-meter" aria-hidden="true">
+              <span style={{ width: `${progress}%` }} />
+            </span>
+          </dd>
+        </div>
+        <div className="era-stat">
+          <dt>Spent</dt>
+          <dd>${totalCost.toFixed(2)}</dd>
+        </div>
+        <div className="era-stat">
+          <dt>Pages</dt>
+          <dd>{totalPages.toLocaleString()}</dd>
+        </div>
+        <div className="era-stat">
+          <dt>Rating</dt>
+          <dd>
+            {hasRating ? (
+              <>
+                {rating.toFixed(1)} <Stars rating={rating} />
+              </>
+            ) : (
+              "—"
+            )}
+          </dd>
+        </div>
+      </dl>
+    </header>
   );
 };
 

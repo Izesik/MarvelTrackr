@@ -124,6 +124,7 @@
 
 .detail-description {
   grid-column: 1 / -1;
+  white-space: pre-line; /* keep the blurb's paragraph breaks */
   margin: 22px 0 0;
   padding-top: 18px;
   border-top: var(--line);

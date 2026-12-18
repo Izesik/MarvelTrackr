@@ -75,19 +75,25 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
       ).toFixed(1)
     : "N/A";
 
-  useEffect(() => {
+  const loadComics = useCallback(() => {
     fetch("/api/comics")
       .then((response) => response.json())
       .then((data) => setComics(data))
       .catch((error) => console.error("Error fetching comics:", error));
   }, []);
 
+  useEffect(() => {
+    loadComics();
+  }, [loadComics]);
+
   /* Function to handle saving a comic (either new or edited) */
   const handleComicSaved = useCallback((newComic) => {
+    let shifted = false;
     setComics((prevComics) => {
       // Check if it's an edit or a new comic
       const existingIndex = prevComics.findIndex((c) => c._id === newComic._id);
 
+      shifted = existingIndex === -1 || prevComics[existingIndex].ORDER !== newComic.ORDER;
       if (existingIndex !== -1) {
         // Update existing comic
         const updatedComics = [...prevComics];
@@ -98,8 +104,10 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
         return [...prevComics, newComic];
       }
     });
+    // Adding a book or changing its era renumbers others on the server: reload.
+    if (shifted) loadComics();
     setIsModalOpen(false); // Close modal after saving
-  }, []);
+  }, [loadComics]);
 
   const handleComicDeleted = useCallback((deletedComicId) => {
     setComics((prevComics) =>

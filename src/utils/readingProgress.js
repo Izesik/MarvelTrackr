@@ -2,10 +2,17 @@
 
 const DAY = 864e5;
 
-export const readingOrder = (comics) =>
-  comics
-    .filter((c) => !c.DIVIDER)
-    .sort((a, b) => (a.ORDER ?? Number.MAX_SAFE_INTEGER) - (b.ORDER ?? Number.MAX_SAFE_INTEGER));
+const byOrder = (a, b) => (a.ORDER ?? Number.MAX_SAFE_INTEGER) - (b.ORDER ?? Number.MAX_SAFE_INTEGER);
+
+// The order the collection shows: eras in the order they first appear, then
+// books by ORDER within each era. Matches the page even if a book's ORDER
+// ever drifts outside its era's stretch.
+export const readingOrder = (comics) => {
+  const sorted = comics.filter((c) => !c.DIVIDER).sort(byOrder);
+  const eraRank = new Map();
+  for (const c of sorted) if (!eraRank.has(c.ERA)) eraRank.set(c.ERA, eraRank.size);
+  return sorted.sort((a, b) => eraRank.get(a.ERA) - eraRank.get(b.ERA) || byOrder(a, b));
+};
 
 const isOwned = (c) => c.PURCHASE_STATUS === "Purchased";
 

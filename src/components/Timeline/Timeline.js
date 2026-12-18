@@ -5,7 +5,7 @@ import ComicDetailModal from "../ComicDetailModal";
 import { coverSrc, slug, StatusTag } from "../../utils/utils";
 import { getEventSynopsis } from "../../data/eventSynopses";
 import { getKeyInfo } from "../../data/timelineInfo";
-import { getStoryBeat } from "../../data/storyBeats";
+import { getBeat } from "../../data/storyBeats";
 import { getEraIntro } from "../../data/eraIntros";
 import TimelineTrack from "./TimelineTrack";
 
@@ -51,7 +51,7 @@ const segment = (comics) => {
       if (last?.type === "run") last.comics.push(comic);
       else out.push({ type: "run", comics: [comic] });
     }
-    const beat = getStoryBeat(comic.TITLE);
+    const beat = getBeat(comic);
     if (beat) out.push({ type: "beat", beat, after: comic });
   }
   return out;
@@ -314,7 +314,7 @@ const BeatItem = ({ beat }) => (
     <span className="tl-node" aria-hidden="true" />
     <div className="tl-body">
       <p className="tl-beat">
-        <span className="tl-beat-label">{beat.label}</span> {beat.text}
+        {beat.label && <span className="tl-beat-label">{beat.label}</span>} {beat.text}
       </p>
     </div>
   </li>

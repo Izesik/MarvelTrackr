@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { normalizeTitle } from "../data/eventSynopses";
 import { getKeyInfo, getLeadsTo } from "../data/timelineInfo";
+import { getBeat } from "../data/storyBeats";
 
 // The "On the timeline" part of the edit form: key read settings and the
 // books this one sets up. Starts from what the Timeline currently shows
@@ -9,6 +10,7 @@ import { getKeyInfo, getLeadsTo } from "../data/timelineInfo";
 export const timelineDefaults = (comic, title, allComics) => {
   const subject = comic ? { ...comic, TITLE: title || comic.TITLE } : { TITLE: title || "" };
   const info = getKeyInfo(subject);
+  const beat = getBeat(subject);
   const { ids, titles } = getLeadsTo(subject);
 
   let leadsTo = ids || [];
@@ -31,6 +33,9 @@ export const timelineDefaults = (comic, title, allComics) => {
     who: info?.who || "",
     blurb: info?.blurb || "",
     leadsTo,
+    beatOn: !!beat,
+    beatLabel: beat?.label || "",
+    beatText: beat?.text || "",
   };
 };
 
@@ -162,6 +167,57 @@ const TimelineFields = ({ value, onChange, isEvent, allComics, selfId }) => {
           )}
         </div>
         <p className="tl-fields-hint">Drawn as a line on the Timeline's Track view.</p>
+      </div>
+
+      <div className="tl-fields-key tl-fields-beat">
+        <label className="tl-fields-check">
+          <input
+            type="checkbox"
+            checked={value.beatOn}
+            onChange={(e) => set({ beatOn: e.target.checked })}
+          />
+          <span className="tl-fields-box tl-fields-box--beat" aria-hidden="true">❝</span>
+          Caption after this book
+        </label>
+
+        {value.beatOn && (
+          <div className="tl-fields-key-body">
+            <label className="tl-fields-who">
+              <span>Opener</span>
+              <input
+                type="text"
+                className="field-input"
+                placeholder="e.g. Meanwhile… (optional)"
+                maxLength={60}
+                value={value.beatLabel}
+                onChange={(e) => set({ beatLabel: e.target.value })}
+              />
+            </label>
+            <label className="tl-fields-blurb">
+              <span>Caption</span>
+              <textarea
+                className="field-input"
+                rows={2}
+                maxLength={500}
+                placeholder="Bridge to what's next. Tease it, don't spoil it."
+                value={value.beatText}
+                onChange={(e) => set({ beatText: e.target.value })}
+              />
+            </label>
+            {value.beatText.trim() && (
+              <div className="tl-fields-preview">
+                <span className="tl-fields-label">Preview</span>
+                <p className="tl-beat">
+                  {value.beatLabel.trim() && (
+                    <span className="tl-beat-label">{value.beatLabel.trim()}</span>
+                  )}{" "}
+                  {value.beatText.trim()}
+                </p>
+              </div>
+            )}
+            <p className="tl-fields-hint">The yellow box on the Timeline, right after this book.</p>
+          </div>
+        )}
       </div>
     </fieldset>
   );

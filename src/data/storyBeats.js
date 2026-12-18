@@ -3,6 +3,7 @@
 // boxes in a comic. Spoiler-light: tease what's coming, never how it ends.
 //
 // Keys must match comic titles (case, spacing and punctuation are ignored).
+// A caption set in a comic's edit form (BEAT on the comic) replaces these.
 
 import { normalizeTitle } from "./eventSynopses";
 
@@ -111,6 +112,11 @@ const STORY_BEATS = {
     label: "Look up.",
     text: "The streets are quiet for once. Overhead, something the size of a continent is waking up.",
   },
+  // Vol. 5 ends with FF #28, the prologue to One World Under Doom.
+  "Fantastic Four By Ryan North Vol. 5: Aliens, Ghosts And Alternate Earths (Fantastic Four (2022-2025))": {
+    label: "Six months later…",
+    text: "Doom saved the world from the long night and took the Sorcerer Supreme's mantle as his reward. Then Latveria's borders closed. Now he's ready to share his vision. With everyone.",
+  },
 };
 
 const INDEX = Object.fromEntries(
@@ -118,3 +124,14 @@ const INDEX = Object.fromEntries(
 );
 
 export const getStoryBeat = (title) => INDEX[normalizeTitle(title)] || null;
+
+// The caption after a comic: your own (BEAT) if you've set one, else the built-in.
+// -> { label, text, custom? } or null
+export const getBeat = (comic) => {
+  if (!comic) return null;
+  const custom = comic.BEAT;
+  if (custom && typeof custom === "object") {
+    return custom.on && custom.text ? { label: custom.label || "", text: custom.text, custom: true } : null;
+  }
+  return getStoryBeat(comic.TITLE);
+};

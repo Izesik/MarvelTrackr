@@ -260,6 +260,11 @@ const AddComic = ({ onClose, onComicSaved, onComicDeleted, comic = null, token =
             // books keep following the built-in picks.
             ...(timeline.touched && {
                 LEADS_TO: timeline.leadsTo,
+                BEAT: {
+                    on: timeline.beatOn && !!timeline.beatText.trim(),
+                    label: timeline.beatLabel,
+                    text: timeline.beatText,
+                },
                 ...(!isEvent && {
                     KEY_READ: {
                         on: timeline.keyOn,

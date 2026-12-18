@@ -682,8 +682,8 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
                   type="button"
                   className="tt-beat-dot"
                   style={{ left: item.x }}
-                  title={`${item.beat.label} ${item.beat.text}`}
-                  aria-label={`Story beat: ${item.beat.label} ${item.beat.text}. Zoom in to read.`}
+                  title={`${item.beat.label} ${item.beat.text}`.trim()}
+                  aria-label={`Story beat: ${`${item.beat.label} ${item.beat.text}`.trim()}. Zoom in to read.`}
                   onClick={guardClick(() => setZoom("close", item.id))}
                   tabIndex={-1}
                 />

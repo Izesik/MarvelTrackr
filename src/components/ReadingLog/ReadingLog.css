@@ -402,3 +402,8 @@
     border-bottom: none;
   }
 }
+
+/* ordered / pre-ordered books stay on the list, minus the buy buttons */
+.rl-shop-status {
+  flex: none;
+}

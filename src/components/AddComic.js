@@ -5,7 +5,10 @@ import './AddComic.css';
 import { renderStars, coverSrc, slug } from '../utils/utils';
 
 
-const AddComic = ({ onClose, onComicSaved, onComicDeleted, comic = null, token = null }) => {
+// placement (new books only): { anchor: comic, side: 'before' | 'after' } puts
+// the book right next to anchor, in anchor's era; { era } just preselects one.
+const AddComic = ({ onClose, onComicSaved, onComicDeleted, comic = null, token = null, placement = null }) => {
+    const anchor = !comic && placement?.anchor ? placement.anchor : null;
     const [title, setTitle] = useState(comic ? comic.TITLE : '');
     const [year, setYear] = useState(comic ? comic.YEAR : '');
     const [hardcover, setHardcover] = useState(comic ? comic.HARDCOVER === 'Hardcover' : false);
@@ -21,7 +24,7 @@ const AddComic = ({ onClose, onComicSaved, onComicDeleted, comic = null, token =
     const [issues, setIssues] = useState(comic ? comic.ISSUES : '');
     const [link, setLink] = useState(comic ? comic.LINK : '');
     const [coverArt, setCoverArt] = useState(comic ? comic.COVER_ART : null);
-    const [era, setEra] = useState(comic ? comic.ERA : '');
+    const [era, setEra] = useState(comic ? comic.ERA : anchor ? anchor.ERA || '' : placement?.era || '');
     const [newEra, setNewEra] = useState('');
     const [existingEras, setExistingEras] = useState([]);
     const [showNewEraInput, setShowNewEraInput] = useState(false);
@@ -95,6 +98,15 @@ const AddComic = ({ onClose, onComicSaved, onComicDeleted, comic = null, token =
             .then(data => {
                 const eras = [...new Set(data.map(comic => comic.ERA).filter(Boolean))];
                 setExistingEras(eras);
+                // the era list, in order and including eras with no books yet
+                fetch('/api/eras')
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(list => {
+                        if (!Array.isArray(list)) return;
+                        const names = list.map(e => e.NAME);
+                        setExistingEras([...names, ...eras.filter(n => !names.includes(n))]);
+                    })
+                    .catch(() => {});
 
                 const allCharacters = new Set();
                 data.forEach(comic => {
@@ -230,7 +242,7 @@ const AddComic = ({ onClose, onComicSaved, onComicDeleted, comic = null, token =
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (!title || !year || !coverArt || (!era && !newEra) || !description) {
+        if (!title || !year || !coverArt || (!era && !newEra && !anchor) || !description) {
             alert('Title, Year, Cover Art, Era, and Description are required!');
             return;
         }
@@ -248,6 +260,7 @@ const AddComic = ({ onClose, onComicSaved, onComicDeleted, comic = null, token =
             COVER_ART: filePath, // Store uploaded image path
             YEAR: year,
             ERA: newEra || era,
+            ...(anchor && { PLACE: { id: anchor._id, side: placement.side === 'before' ? 'before' : 'after' } }),
             LINK: link,
             ISSUES: issues,
             RATING: rating, // Include rating when saving
@@ -491,6 +504,14 @@ const AddComic = ({ onClose, onComicSaved, onComicDeleted, comic = null, token =
                 {/* Era Dropdown + Add Button (Now Next to Key Characters) */}
                 <div className="comic-era-section">
                     <label className="comic-label">Era</label>
+                    {anchor ? (
+                        <p className="comic-placement">
+                            <strong>{anchor.ERA || 'Uncategorized'}</strong>
+                            <span>
+                                Goes {placement.side === 'before' ? 'right before' : 'right after'} “{anchor.TITLE}”
+                            </span>
+                        </p>
+                    ) : (
                     <div className="comic-era-container">
                         <select
                             className="comic-dropdown"
@@ -504,7 +525,8 @@ const AddComic = ({ onClose, onComicSaved, onComicDeleted, comic = null, token =
                         </select>
                         <button type="button" aria-label="Add new era" className="comic-era-add-button" onClick={() => setShowNewEraInput(!showNewEraInput)}>＋</button>
                     </div>
-                    {showNewEraInput && (
+                    )}
+                    {!anchor && showNewEraInput && (
                         <div className="comic-new-era">
                             <input
                                 type="text"

@@ -1,6 +1,6 @@
 import "./CurrentlyReading.css";
 import Stars from "../Stars/Stars";
-import { coverSrc, slug, StatusTag } from "../../utils/utils";
+import { coverSrc, ebaySearchUrl, slug, StatusTag } from "../../utils/utils";
 
 // `actions` go before the usual buttons; `children` span the card's full width
 // underneath (Up next lives there).
@@ -65,6 +65,9 @@ const CurrentlyReading = ({ comic, onJump, actions, children }) => {
                 Buy on Amazon ↗
               </a>
             )}
+            <a href={ebaySearchUrl(comic)} className="btn" target="_blank" rel="noopener noreferrer">
+              Buy on eBay ↗
+            </a>
           </div>
         </div>
       </div>

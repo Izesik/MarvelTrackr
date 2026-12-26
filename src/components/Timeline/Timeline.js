@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import "./Timeline.css";
 import EraNav from "../EraNav/EraNav";
 import ComicDetailModal from "../ComicDetailModal";
@@ -8,6 +8,8 @@ import { getKeyInfo } from "../../data/timelineInfo";
 import { getBeat } from "../../data/storyBeats";
 import { getEraIntro } from "../../data/eraIntros";
 import TimelineTrack from "./TimelineTrack";
+import useEras from "../../hooks/useEras";
+import useComics from "../../hooks/useComics";
 
 const HIGHLIGHTS_KEY = "mct_timeline_highlights";
 const VIEW_KEY = "mct_timeline_view";
@@ -58,12 +60,12 @@ const segment = (comics) => {
 };
 
 const Timeline = ({ onFindInCollection }) => {
-  const [comics, setComics] = useState([]);
-  const [loaded, setLoaded] = useState(false);
+  const { comics, loaded } = useComics();
   const [selected, setSelected] = useState(null);
   const [highlightsOnly, setHighlightsOnly] = useState(() => readPref(HIGHLIGHTS_KEY, "0") === "1");
   const [view, setView] = useState(() => (readPref(VIEW_KEY, "list") === "track" ? "track" : "list"));
   const [eraJump, setEraJump] = useState(null);
+  const { eras: savedEras } = useEras();
 
   const toggleHighlights = () =>
     setHighlightsOnly((on) => {
@@ -83,14 +85,6 @@ const Timeline = ({ onFindInCollection }) => {
     if (next === "track") showTrack();
   };
 
-  useEffect(() => {
-    fetch("/api/comics")
-      .then((r) => r.json())
-      .then((data) => setComics(Array.isArray(data) ? data : []))
-      .catch((err) => console.error("Error fetching comics:", err))
-      .finally(() => setLoaded(true));
-  }, []);
-
   const chapters = useMemo(() => {
     const ordered = comics
       .filter((c) => !c.DIVIDER)
@@ -108,10 +102,10 @@ const Timeline = ({ onFindInCollection }) => {
         total: eraComics.length,
         owned: eraComics.filter((c) => c.PURCHASE_STATUS === "Purchased").length,
         segments: segment(eraComics),
-        intro: getEraIntro(era),
+        intro: getEraIntro(era, savedEras?.find((e) => e.NAME === era)),
       };
     });
-  }, [comics]);
+  }, [comics, savedEras]);
 
   const allEvents = chapters.flatMap((ch) =>
     ch.segments.filter((s) => s.type === "event").map((s) => s.comic)

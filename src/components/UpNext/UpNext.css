@@ -230,6 +230,35 @@
   font-weight: 600;
 }
 
+.up-next-own.is-coming {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+/* on order: a calm note, not an alarm */
+.up-next-flag--order {
+  background: var(--blue);
+}
+
+.up-next-buy--order {
+  background: color-mix(in srgb, var(--blue) 10%, var(--paper));
+  border-style: solid;
+}
+
+.up-next-buy--order .up-next-buy-icon {
+  background: var(--yellow);
+  color: var(--on-accent);
+}
+
+.up-next-buy--order.is-pre .up-next-buy-icon {
+  background: var(--blue);
+  color: #fff;
+}
+
+.up-next-buy--order .tag {
+  flex: none;
+}
+
 .up-next-done {
   margin: 0;
   color: var(--ink-3);
@@ -261,6 +290,13 @@
   color: #fff;
   border-radius: 50%;
   font-weight: 900;
+}
+
+.up-next-buy-links {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .up-next-buy .btn {
@@ -297,7 +333,7 @@
     flex-basis: calc(100% - 40px);
   }
 
-  .up-next-buy .btn {
+  .up-next-buy-links {
     margin-left: 38px;
   }
 }

@@ -17,6 +17,8 @@ import "./ComicListNEW.css";
 import ComicCardMobile from "./ComicCardMobile";
 import EventCard from "./EventCard";
 import AddComic from "./AddComic";
+import EraForm from "./EraForm/EraForm";
+import ContextMenu from "./ContextMenu/ContextMenu";
 import * as Dialog from "@radix-ui/react-dialog";
 import UpNext from "./UpNext/UpNext";
 import CollectionFilter from "./CollectionFilter/CollectionFilter";
@@ -28,6 +30,8 @@ import EraTitle from "./EraHeader/EraTitle";
 import ProgressHeader from "./ProgressHeader/ProgressHeader";
 import EraNav from "./EraNav/EraNav";
 import useCollapsedEras from "../hooks/useCollapsedEras";
+import useEras, { orderedEraNames } from "../hooks/useEras";
+import useComics from "../hooks/useComics";
 import { coverSrc, slug } from "../utils/utils";
 
 const eraDomId = (era) => `era-${slug(era || "uncategorized")}`;
@@ -36,14 +40,17 @@ const comicDomId = (id) => `comic-${id}`;
 const noShuffle = () => null;
 
 const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, onFocusHandled }) => {
-  const [comics, setComics] = useState([]);
+  const { comics, setComics, reload: reloadComics } = useComics();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const filteredComics = comics.filter((comic) => !comic.DIVIDER); // Filter out comics with DIVIDER set to true
   const [isEditMode, setIsEditMode] = useState(false); // Toggle for dragging
   const { isCollapsed, toggle: toggleEra, expand: expandEra, setAll: setAllEras, collapsedCount } =
     useCollapsedEras();
 
-  const eras = [...new Set(filteredComics.map((comic) => comic.ERA))]; // Get unique eras
+  // Eras in reading order, including ones with no books yet.
+  const { eras: savedEras, reload: reloadEras } = useEras();
+  const eras = orderedEraNames(savedEras, filteredComics);
+  const [eraDialog, setEraDialog] = useState(null); // null | { era: an era from /api/eras, or null to add one }
 
   const totalComics = filteredComics.length;
   const purchasedComics = comics.filter(
@@ -75,16 +82,9 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
       ).toFixed(1)
     : "N/A";
 
-  const loadComics = useCallback(() => {
-    fetch("/api/comics")
-      .then((response) => response.json())
-      .then((data) => setComics(data))
-      .catch((error) => console.error("Error fetching comics:", error));
-  }, []);
-
-  useEffect(() => {
-    loadComics();
-  }, [loadComics]);
+  // useComics loads the list (and keeps it between pages); this re-fetches
+  // after changes the server makes (renumbering when a book is added).
+  const loadComics = reloadComics;
 
   /* Function to handle saving a comic (either new or edited) */
   const handleComicSaved = useCallback((newComic) => {
@@ -107,13 +107,13 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
     // Adding a book or changing its era renumbers others on the server: reload.
     if (shifted) loadComics();
     setIsModalOpen(false); // Close modal after saving
-  }, [loadComics]);
+  }, [loadComics, setComics]);
 
   const handleComicDeleted = useCallback((deletedComicId) => {
     setComics((prevComics) =>
       prevComics.filter((c) => c._id !== deletedComicId),
     );
-  }, []);
+  }, [setComics]);
 
   // ---------- Reordering ----------
   // Cards stay put while you drag; a red insertion bar shows where the book
@@ -255,7 +255,16 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
       rest.forEach((c, i) => {
         if (!c.DIVIDER && c.ERA === target.era) last = i;
       });
-      insertAt = last === -1 ? rest.length : last + 1;
+      if (last === -1) {
+        // an era with no books yet: right after the books of the eras before it
+        const rank = (era) => eras.indexOf(era);
+        const targetRank = rank(target.era);
+        rest.forEach((c, i) => {
+          const r = rank(c.ERA);
+          if (!c.DIVIDER && r !== -1 && r < targetRank) last = i;
+        });
+      }
+      insertAt = last + 1;
       newEra = target.era;
       where = `to the end of ${target.era || "Uncategorized"}`;
     }
@@ -343,11 +352,12 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
           comics: eraComics,
           ids: eraComics.map((c) => c._id), // stable per render of `comics`
           stats: getEraStatistics(era),
+          saved: savedEras?.find((e) => e.NAME === era) || null, // its /api/eras entry
         };
       }),
-    // getEraStatistics only reads `comics`
+    // getEraStatistics only reads `comics`; `eras` follows comics + savedEras
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [comics],
+    [comics, savedEras],
   );
 
   // ---------- Search & filters ----------
@@ -452,6 +462,135 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusComicId, comics.length]);
 
+  // ---------- Right-click: "Add a comic before / after" ----------
+  const [addPlacement, setAddPlacement] = useState(null); // null | { anchor, side } | { era }
+  const [ctxMenu, setCtxMenu] = useState(null); // { x, y, title, items }
+  const closeCtxMenu = useCallback(() => setCtxMenu(null), []);
+
+  const openAdd = (placement) => {
+    setAddPlacement(placement);
+    setIsModalOpen(true);
+  };
+
+  // a placed book: close, reload, then bring it into view
+  const handlePlacedSaved = (saved) => {
+    setIsModalOpen(false);
+    Promise.resolve(loadComics()).then(() => window.setTimeout(() => jumpToComic(saved), 80));
+    showToast({ message: `Added “${saved.TITLE}”.` });
+  };
+
+  const shortTitle = (t = "") => (t.length > 42 ? `${t.slice(0, 40).trimEnd()}…` : t);
+
+  const onCollectionContextMenu = (e) => {
+    // Shift + right-click still gets the browser's own menu
+    if (!isOwner || activeId || e.shiftKey) return;
+    if (e.target.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) return;
+    const section = e.target.closest(".era-section");
+    if (!section) return;
+
+    const sorted = [...comics].filter((c) => !c.DIVIDER).sort(byOrder);
+    const byId = (id) => sorted.find((c) => c._id === id);
+    const idOf = (el) => el?.id?.replace(/^comic-/, "");
+    const eraName = section.dataset.era || undefined;
+    const eraLabel = eraName || "Uncategorized";
+    const eraBooks = sorted.filter((c) => c.ERA === eraName);
+    const before = (c) => ({ anchor: c, side: "before" });
+    const after = (c) => ({ anchor: c, side: "after" });
+    const menu = (title, items) => {
+      e.preventDefault();
+      setCtxMenu({ x: e.clientX, y: e.clientY, title, items });
+    };
+
+    // On a book: before or after it
+    const card = e.target.closest(".sortable-item");
+    if (card) {
+      const comic = byId(idOf(card));
+      if (!comic) return;
+      const i = sorted.indexOf(comic);
+      const prev = sorted[i - 1]?.ERA === comic.ERA ? sorted[i - 1] : null;
+      const next = sorted[i + 1]?.ERA === comic.ERA ? sorted[i + 1] : null;
+      return menu(shortTitle(comic.TITLE), [
+        {
+          icon: "←",
+          label: "Add a comic before",
+          hint: prev ? `Between “${shortTitle(prev.TITLE)}” and this` : `First in ${eraLabel}`,
+          onSelect: () => openAdd(before(comic)),
+        },
+        {
+          icon: "→",
+          label: "Add a comic after",
+          hint: next ? `Between this and “${shortTitle(next.TITLE)}”` : `Last in ${eraLabel}`,
+          onSelect: () => openAdd(after(comic)),
+        },
+      ]);
+    }
+
+    // On the era's title bar: its start or its end
+    if (e.target.closest(".era-drop")) {
+      if (e.target.closest("button, a")) return;
+      if (!eraBooks.length) {
+        return menu(eraLabel, [
+          { icon: "+", label: "Add a comic to this era", onSelect: () => openAdd({ era: eraName }) },
+        ]);
+      }
+      return menu(eraLabel, [
+        {
+          icon: "⇤",
+          label: "Add at the start",
+          hint: `Before “${shortTitle(eraBooks[0].TITLE)}”`,
+          onSelect: () => openAdd(before(eraBooks[0])),
+        },
+        {
+          icon: "⇥",
+          label: "Add at the end",
+          hint: `After “${shortTitle(eraBooks[eraBooks.length - 1].TITLE)}”`,
+          onSelect: () => openAdd(after(eraBooks[eraBooks.length - 1])),
+        },
+      ]);
+    }
+
+    // In the gaps of the grid: the spot between the two nearest books
+    const cards = [...section.querySelectorAll(".sortable-item")];
+    if (!cards.length) {
+      return menu(eraLabel, [
+        { icon: "+", label: "Add a comic to this era", onSelect: () => openAdd({ era: eraName }) },
+      ]);
+    }
+    let best = null;
+    for (const el of cards) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+      const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+      const d = dx * dx + dy * dy * 4; // rows matter more than columns
+      if (!best || d < best.d) best = { el, r, d };
+    }
+    if (!best) return;
+    const near = byId(idOf(best.el));
+    if (!near) return;
+    // full-width events split top/bottom; covers split left/right
+    const side = near.EVENT
+      ? e.clientY > best.r.top + best.r.height / 2 ? "after" : "before"
+      : e.clientX > best.r.left + best.r.width / 2 ? "after" : "before";
+    const i = sorted.indexOf(near);
+    const other = side === "after" ? sorted[i + 1] : sorted[i - 1];
+    const neighbour = other?.ERA === near.ERA ? other : null;
+    const [a, b] = side === "after" ? [near, neighbour] : [neighbour, near];
+    const hint = a && b
+      ? `Between “${shortTitle(a.TITLE)}” and “${shortTitle(b.TITLE)}”`
+      : a
+      ? `At the end of ${eraLabel}, after “${shortTitle(a.TITLE)}”`
+      : `At the start of ${eraLabel}, before “${shortTitle(b.TITLE)}”`;
+    return menu(eraLabel, [
+      {
+        icon: "+",
+        label: "Add a comic here",
+        hint,
+        onSelect: () => openAdd(side === "after" ? after(near) : before(near)),
+      },
+    ]);
+  };
+
   const jumpToEra = ({ era, id }) => {
     expandEra(era);
     // wait a frame so an expanding era has its height before we scroll
@@ -513,9 +652,15 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
                 {isEditMode ? "Done reordering" : "Reorder"}
               </button>
 
+              {savedEras && (
+                <button className="btn" type="button" onClick={() => setEraDialog({ era: null })}>
+                  + Add era
+                </button>
+              )}
+
               <Dialog.Root open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <Dialog.Trigger asChild>
-                  <button className="btn btn--red" type="button">
+                  <button className="btn btn--red" type="button" onClick={() => setAddPlacement(null)}>
                     + Add comic
                   </button>
                 </Dialog.Trigger>
@@ -533,9 +678,15 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
                       </div>
                     </div>
                     <AddComic
+                      key={
+                        addPlacement?.anchor
+                          ? `${addPlacement.anchor._id}-${addPlacement.side}`
+                          : addPlacement?.era ?? "new"
+                      }
                       onClose={() => setIsModalOpen(false)}
-                      onComicSaved={handleComicSaved}
+                      onComicSaved={addPlacement ? handlePlacedSaved : handleComicSaved}
                       token={token}
+                      placement={addPlacement}
                     />
                   </Dialog.Content>
                 </Dialog.Portal>
@@ -553,17 +704,20 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
             onDragCancel={onDragCancel}
             autoScroll={{ threshold: { x: 0, y: 0.18 }, acceleration: 14 }}
           >
-            <div className={activeId ? "is-dragging-any" : undefined}>
+            <div
+              className={activeId ? "is-dragging-any" : undefined}
+              onContextMenu={isOwner ? onCollectionContextMenu : undefined}
+            >
             {filtering && shownEraData.length === 0 && (
               <div className="cf-empty">
                 <strong>No books match</strong>
                 Try fewer words or turn off a filter.
               </div>
             )}
-            {shownEraData.map(({ era, num, id, comics: eraComics, ids, stats, total }) => {
+            {shownEraData.map(({ era, num, id, comics: eraComics, ids, stats, total, saved }) => {
               const collapsed = !filtering && isCollapsed(era);
               return (
-              <section id={id} key={id} className="era-section">
+              <section id={id} key={id} className="era-section" data-era={era ?? ""}>
                 <EraDropZone era={era} enabled={isEditMode} isTarget={!!dropTarget && !dropTarget.id && dropTarget.era === era} dragging={!!activeId}>
                 <EraTitle
                   era={era || "Uncategorized"}
@@ -575,6 +729,7 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
                   averageRating={stats.averageRating}
                   collapsed={collapsed}
                   onToggle={() => toggleEra(era)}
+                  onEdit={isOwner && saved ? () => setEraDialog({ era: saved }) : null}
                   controlsId={`${id}-body`}
                 />
                 </EraDropZone>
@@ -584,6 +739,12 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
                   inert={collapsed ? "" : undefined}
                 >
                 <div className="era-body-inner">
+                {eraComics.length === 0 && (
+                  <p className="era-empty">
+                    No books in this era yet.
+                    {isOwner && " Drag books onto its title in Reorder mode, or pick it when adding a comic."}
+                  </p>
+                )}
                 <SortableContext items={ids} strategy={noShuffle}>
                   <div className="comic-grid">
                     {eraComics.map((comic) => (
@@ -617,6 +778,61 @@ const ComicListDesktop = ({ isOwner = false, token = null, focusComicId = null, 
               ) : null}
             </DragOverlay>
           </DndContext>
+
+          <Dialog.Root open={!!eraDialog} onOpenChange={(open) => !open && setEraDialog(null)}>
+            <Dialog.Portal>
+              <Dialog.Overlay className="DialogOverlay" />
+              <Dialog.Content className="DialogContent DialogContent--narrow" aria-describedby={undefined}>
+                <div className="sheet-bar">
+                  <Dialog.Title className="sheet-bar-label">
+                    {eraDialog?.era ? `Edit era · ${eraDialog.era.NAME}` : "New era"}
+                  </Dialog.Title>
+                  <div className="sheet-bar-actions">
+                    <Dialog.Close asChild>
+                      <button className="icon-btn" aria-label="Close" type="button">
+                        ✕
+                      </button>
+                    </Dialog.Close>
+                  </div>
+                </div>
+                {eraDialog && savedEras && (
+                  <EraForm
+                    key={eraDialog.era?._id || "new"}
+                    era={eraDialog.era}
+                    eras={savedEras}
+                    comics={comics}
+                    token={token}
+                    onCancel={() => setEraDialog(null)}
+                    onDone={({ message, era: created }) => {
+                      setEraDialog(null);
+                      loadComics();
+                      reloadEras();
+                      showToast({ message });
+                      if (created) {
+                        expandEra(created);
+                        // let the new section render, then bring it into view
+                        window.setTimeout(() => {
+                          document
+                            .getElementById(eraDomId(created))
+                            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }, 400);
+                      }
+                    }}
+                  />
+                )}
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+
+          {ctxMenu && (
+            <ContextMenu
+              x={ctxMenu.x}
+              y={ctxMenu.y}
+              title={ctxMenu.title}
+              items={ctxMenu.items}
+              onClose={closeCtxMenu}
+            />
+          )}
 
           {toast && (
             <div className={`move-toast${toast.error ? " is-error" : ""}`} role="status" aria-live="polite">

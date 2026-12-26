@@ -11,6 +11,7 @@ const EraTitle = ({
   averageRating = 0,
   collapsed = false,
   onToggle = null,
+  onEdit = null,
   controlsId,
 }) => {
   const rating = parseFloat(averageRating);
@@ -44,6 +45,19 @@ const EraTitle = ({
             era
           )}
         </h2>
+        {onEdit && (
+          <button
+            type="button"
+            className="icon-btn era-edit"
+            onClick={onEdit}
+            aria-label={`Edit era: ${era}`}
+            title="Rename, move, write an intro or delete this era"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M10.5 2.5l3 3L6 13H3v-3z" />
+            </svg>
+          </button>
+        )}
       </div>
 
       <dl className="era-stats">

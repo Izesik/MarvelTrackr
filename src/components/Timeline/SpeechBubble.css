@@ -1,0 +1,283 @@
+/* Comic speech bubble for key reads on the timeline track */
+.sb {
+  position: fixed;
+  z-index: 900; /* above fullscreen track (500), below dialogs (1000) */
+  width: max-content;
+  max-width: min(300px, calc(100vw - 20px));
+  pointer-events: none;
+  transform-origin: var(--sb-tail, 50%) calc(100% + 16px);
+}
+
+.sb.is-below {
+  transform-origin: var(--sb-tail, 50%) -16px;
+}
+
+.sb.is-shown {
+  animation: sb-pop 0.22s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes sb-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb.is-shown {
+    animation: none;
+  }
+}
+
+.sb-inner {
+  position: relative;
+  padding: 13px 18px 14px;
+  background: var(--card);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 26px / 22px;
+  box-shadow: 5px 5px 0 var(--shadow-ink);
+}
+
+.sb-flag {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 3px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.sb-year {
+  margin-left: auto;
+}
+
+.sb-title {
+  margin: 0 0 5px;
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 82;
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+/* comic lettering: small caps-style, slightly condensed */
+.sb-text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 88;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+.sb-tags {
+  margin: 7px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+/* The tail overlaps the bubble's border so the two read as one shape */
+.sb-tail {
+  position: absolute;
+  left: calc(var(--sb-tail, 50%) - 6px);
+  top: calc(100% - 3px);
+  width: 30px;
+  height: 22px;
+  overflow: visible;
+}
+
+.sb-tail path {
+  fill: var(--card);
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.sb.is-below .sb-tail {
+  top: auto;
+  bottom: calc(100% - 3px);
+  transform: scaleY(-1);
+}
+
+/* ---------- shared: following, scrolling, clickable ---------- */
+.sb-inner {
+  max-height: var(--sb-max-h, none);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sb.is-interactive {
+  pointer-events: auto;
+}
+
+/* its book has been dragged out of view */
+.sb.is-off {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+/* ---------- the big one: details for the clicked book ---------- */
+.sb--panel {
+  width: min(620px, calc(100vw - 20px));
+  max-width: none;
+  z-index: 880; /* the hover bubble stays on top of it */
+}
+
+.sb--panel.is-shown {
+  animation: sb-grow 0.28s cubic-bezier(0.3, 1.45, 0.5, 1) both;
+}
+
+@keyframes sb-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb--panel.is-shown {
+    animation: none;
+  }
+}
+
+.sb--panel .sb-inner {
+  padding: 0;
+  border-width: 3.5px;
+  border-radius: 30px / 26px;
+  box-shadow: 7px 7px 0 var(--shadow-ink);
+}
+
+.sb--panel .sb-tail {
+  width: 36px;
+  height: 26px;
+  left: calc(var(--sb-tail, 50%) - 7px);
+}
+
+/* the panel itself loses its box: the bubble is the box now */
+.sb--panel .tt-panel {
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  background: none;
+}
+
+.sb--panel .tt-panel-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 14px 10px 18px;
+  background: var(--card);
+  border-bottom: 2px solid var(--ink);
+}
+
+.sb--panel .tt-panel--key .tt-panel-nav {
+  background: color-mix(in srgb, var(--yellow) 35%, var(--card));
+}
+
+.sb--panel .tt-panel--event .tt-panel-nav {
+  background: color-mix(in srgb, var(--red) 14%, var(--card));
+}
+
+.tt-panel-close {
+  margin-left: 6px;
+}
+
+.sb--panel .tt-panel-main {
+  grid-template-columns: 120px minmax(0, 1fr);
+  /* meta, tags, title stack at the top; the empty 4th row takes whatever
+     height the cover adds, so tags never stretch into tall boxes */
+  grid-template-rows: auto auto auto 1fr;
+  gap: 6px 18px;
+  padding: 16px 22px 20px;
+}
+
+.sb--panel .tt-panel-body {
+  display: contents;
+}
+
+.sb--panel .tt-panel-meta,
+.sb--panel .tt-panel-tags,
+.sb--panel .tt-panel-title {
+  grid-column: 2;
+}
+
+.sb--panel .tt-panel-cover {
+  grid-row: 1 / span 4;
+  align-self: start;
+}
+
+.sb--panel .tt-panel-text,
+.sb--panel .tt-panel-issues,
+.sb--panel .tt-threads,
+.sb--panel .tt-panel-actions {
+  grid-column: 1 / -1;
+}
+
+.sb--panel .tt-panel-title {
+  font-size: clamp(1.25rem, 1.6vw, 1.7rem);
+  overflow-wrap: break-word;
+}
+
+.sb--panel .tt-panel-text {
+  margin-top: 8px;
+  font-size: 0.95rem;
+  max-width: none;
+}
+
+@media (max-width: 640px) {
+  .sb--panel .tt-panel-main {
+    grid-template-columns: 84px minmax(0, 1fr);
+    padding: 14px;
+  }
+}
+
+/* ---------- beside the cover (no room above or below) ---------- */
+.sb.is-right {
+  transform-origin: -16px var(--sb-tail, 50%);
+}
+
+.sb.is-left {
+  transform-origin: calc(100% + 16px) var(--sb-tail, 50%);
+}
+
+/* the tail turns to point sideways; its tip lands on --sb-tail */
+.sb.is-right .sb-tail,
+.sb--panel.is-right .sb-tail {
+  left: -23px;
+  top: calc(var(--sb-tail, 50%) - 2px);
+  width: 30px;
+  height: 22px;
+  transform: rotate(90deg);
+}
+
+.sb.is-left .sb-tail,
+.sb--panel.is-left .sb-tail {
+  left: calc(100% - 7px);
+  top: calc(var(--sb-tail, 50%) - 20px);
+  width: 30px;
+  height: 22px;
+  transform: rotate(-90deg);
+}

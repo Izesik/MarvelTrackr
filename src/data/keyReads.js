@@ -69,6 +69,13 @@ const KEY_READS = {
     blurb:
       "Marvel Knights begins. Kevin Smith and Joe Quesada hand Matt Murdock a baby who might be the Messiah or the Antichrist, and a storm aimed straight at his faith. Daredevil is back on top.",
   },
+  "Avengers Assemble (Vol.1)": {
+    leadsTo: ["Avengers Forever"],
+    saga: true,
+    who: "Avengers",
+    blurb:
+      "Heroes Reborn is over and Kurt Busiek and George Pérez call every Avenger who ever lived back to the mansion. Morgan le Fay rewrites reality, the classic team reforms, and the run many fans call the best Avengers ever begins.",
+  },
   "Avengers Forever": {
     leadsTo: ["Avengers: The Kang Dynasty"],
     saga: true,
@@ -80,7 +87,14 @@ const KEY_READS = {
     blurb:
       "Brian Michael Bendis and Alex Maleev begin the crime-noir run that defines Daredevil for twenty years. A coup inside the Kingpin's empire sets off a chain reaction that changes everything for Matt Murdock.",
   },
+  "Daredevil: Out (Vol.5)": {
+    leadsTo: ["Daredevil: Hardcore (Vol.7)"],
+    who: "Daredevil",
+    blurb:
+      "The fallout from Underboss lands on the front page, and Matt Murdock's one unbreakable secret is suddenly everybody's business. The arc that sets the course for Daredevil's next five years.",
+  },
   "Alias (Vol.1)": {
+    leadsTo: ["Alias (Vol.2)"],
     who: "Jessica Jones",
     blurb:
       "Meet Jessica Jones: ex-superhero, now a hard-drinking private eye. The book that launched Marvel's MAX imprint, and the character who becomes the heart of the New Avengers era.",
@@ -90,8 +104,46 @@ const KEY_READS = {
     blurb:
       "Loeb and Sale's Valentine to Gwen Stacy, as Peter remembers falling in love. Gorgeous, bittersweet, and one of the most romantic superhero books ever made.",
   },
+  "Daredevil: Hardcore (Vol.7)": {
+    leadsTo: ["Daredevil: King of Hell's Kitchen (Vol.9)"],
+    who: "Daredevil",
+    blurb:
+      "An old enemy comes home to Hell's Kitchen to take back what's his, and Matt is done playing by the rules. Bendis and Maleev's run hits its first huge climax.",
+  },
+  "Alias (Vol.2)": {
+    leadsTo: ["The Pulse Vol. 1: Thin Air", "New Avengers Vol.1 - Breakout"],
+    who: "Jessica Jones",
+    blurb:
+      "Jessica finally has to face the man who broke her. 'Purple' tells the story of why Jessica Jones quit being a superhero, and it's as harrowing as Marvel gets. It ends by pointing her life somewhere new.",
+  },
+  "Avengers: The Complete Collection by Geoff Johns (Vol.2)": {
+    leadsTo: ["Avengers: Disassembled"],
+    saga: true,
+    who: "Avengers",
+    blurb:
+      "Geoff Johns' Red Zone: a deadly attack on American soil, a villain hiding in plain sight, and the Avengers at their most powerful. The last great story of the old team before everything falls apart.",
+  },
+  "New X-Men Modern Era Epic Collection: E Is For Extinction (X-Men Epic Collection)": {
+    aliases: ["New X-Men: E Is For Extinction"],
+    leadsTo: ["Astonishing X-Men: Gifted (Vol.1)", "House Of M"],
+    saga: true,
+    who: "X-Men",
+    blurb:
+      "Grant Morrison throws out the spandex and rebuilds the X-Men as wild, mind-bending sci-fi. In the very first issues a new enemy does the unthinkable to mutantkind, and the X-Men are never the same. Astonishing X-Men and House of M both grow out of this run.",
+  },
+  "Daredevil: King of Hell's Kitchen (Vol.9)": {
+    leadsTo: ["Daredevil: Murdock Papers (Vol.13)"],
+    who: "Daredevil",
+    blurb:
+      "A year later, Daredevil does something no hero has ever done: he stands up and declares that Hell's Kitchen is his. Bold, controversial and the start of the road to Bendis's finale.",
+  },
 
   // ----- Crisis and Rebirth -----
+  "Daredevil: Murdock Papers (Vol.13)": {
+    who: "Daredevil",
+    blurb:
+      "Everything Bendis and Maleev have built comes due at once. The FBI, the Kingpin and every enemy Matt has made are closing in, and the final chapter of the run ends on one of Daredevil's all-time great cliffhangers.",
+  },
   "Captain America: Winter Soldier": {
     saga: true,
     who: "Captain America",
@@ -239,25 +291,22 @@ const KEY_READS = {
       "Something is hunting Spider-People across the multiverse, so every Spider-Man ever printed teams up to fight back. Fan service done exactly right.",
   },
   "Avengers: Time Runs Out Vol. 1": {
-    leadsTo: ["Avengers: Time Runs Out Vol. 2"],
+    leadsTo: ["Secret Wars (2015)"],
     saga: true,
     blurb:
       "Eight months later, the Avengers are at war with each other and the multiverse is nearly gone. Hickman's long build hits the final stretch into Secret Wars. Buckle up.",
   },
   "Avengers: Time Runs Out Vol. 2": {
-    leadsTo: ["Avengers: Time Runs Out Vol. 3"],
     saga: true,
     blurb:
       "The Illuminati's secrets are out, and every hero picks a side. The Cabal is doing the dirty work nobody else will, and the incursions keep coming.",
   },
   "Avengers: Time Runs Out Vol. 3": {
-    leadsTo: ["Avengers: Time Runs Out Vol. 4"],
     saga: true,
     blurb:
       "Now the truth behind the incursions starts to surface, and it is bigger than any single universe. Doom has been busy.",
   },
   "Avengers: Time Runs Out Vol. 4": {
-    leadsTo: ["Secret Wars (2015)"],
     saga: true,
     blurb:
       "The last days of the Marvel Universe. Every thread Hickman has pulled since Avengers World is drawn tight. The final page hands you straight to Secret Wars #1.",
@@ -332,6 +381,7 @@ const KEY_READS = {
       "Mutantkind throws the party of the century, and makes an announcement the world will never forget. Krakoa at its most dazzling.",
   },
   "Inferno": {
+    aliases: ["X-Men Inferno", "X-Men: Inferno"],
     saga: true,
     who: "X-Men",
     blurb:

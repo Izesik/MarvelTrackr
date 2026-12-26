@@ -111,6 +111,86 @@
   height: 100%;
 }
 
+/* ---------- Event art ----------
+   A painted cut-out (transparent background) floating in the open space
+   just left of a big event, tilted a little and sitting behind the line,
+   so it reads as part of the scene. Sized from the event cover so it
+   scales with zoom. .tt-art--framed turns it into a pinned print instead. */
+.tt-art {
+  --art-h: calc(var(--tt-event-h) * 1.35);
+  /* the point --art-anchor of the way across the image (default 65%) sits
+     at the cover's left edge, so everything right of it tucks under the
+     event cover. Set per painting in data/eventArt.js. */
+  --art-anchor: 0.65;
+  --art-shift: translateX(calc(var(--art-anchor) * -100% - var(--tt-event-w) / 2));
+  --art-tilt: -4deg;
+  --art-tilt-active: -3deg;
+  /* raise the painting by this many cover-heights (e.g. to clear a caption) */
+  --art-lift: 0;
+  position: absolute;
+  bottom: calc(var(--tt-h) - var(--tt-spine) - 6px + var(--art-lift) * var(--tt-event-h));
+  height: var(--art-h);
+  aspect-ratio: 3 / 1;
+  transform-origin: bottom right;
+  transform: var(--art-shift) rotate(var(--art-tilt));
+  pointer-events: none;
+  opacity: 0.92;
+  transition: transform 0.4s ease, opacity 0.4s ease, filter 0.4s ease;
+}
+
+.tt-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.tt-art.is-active {
+  opacity: 1;
+  transform: var(--art-shift) rotate(var(--art-tilt-active)) scale(1.03);
+  filter: drop-shadow(0 0 18px rgba(255, 170, 60, 0.35));
+}
+
+/* Right-side variant: the mirror image. The painting floats just right of
+   the cover; the point --art-anchor across it sits at the cover's right
+   edge, and everything left of that tucks under the cover. */
+.tt-art--right {
+  --art-shift: translateX(calc(var(--art-anchor) * -100% + var(--tt-event-w) / 2));
+  --art-tilt: 4deg;
+  --art-tilt-active: 3deg;
+  transform-origin: bottom left;
+}
+
+/* Centred variant: the painting's middle sits right behind the cover,
+   spreading out to both sides of the event */
+.tt-art--center {
+  --art-shift: translateX(-50%);
+  transform-origin: bottom center;
+}
+
+/* Framed variant: a small tilted print pinned above the line */
+.tt-art--framed {
+  --art-h: calc(var(--tt-event-h) * 0.95);
+  --art-shift: translateX(calc(-100% - var(--tt-event-w) / 2 - 26px));
+  bottom: calc(var(--tt-h) - var(--tt-spine) + 48px);
+  padding: 5px;
+  background: var(--card);
+  border: var(--line);
+  box-shadow: var(--shadow);
+  opacity: 1;
+  transform: var(--art-shift) rotate(-3deg);
+}
+
+.tt-art--framed img {
+  object-fit: cover;
+}
+
+.tt-art--framed.is-active {
+  transform: var(--art-shift) rotate(-1.5deg) translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  filter: none;
+}
+
 /* ---------- Era bands ---------- */
 .tt-era {
   position: absolute;
@@ -128,6 +208,7 @@
 .tt-era-label {
   position: sticky;
   left: 0;
+  z-index: 1; /* stay readable over event art */
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
@@ -307,6 +388,8 @@
   font-weight: 600;
   color: var(--ink-3);
   margin-bottom: 4px;
+  /* a halo of paper so it reads over event art */
+  text-shadow: 0 0 3px var(--paper), 0 0 6px var(--paper);
 }
 
 .tt-node--key .tt-node-year {
@@ -524,6 +607,8 @@
 .tt-panel-tags {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start; /* tags keep their size even if the row grows */
+  align-content: flex-start;
   gap: 6px;
   margin-bottom: 10px;
 }
@@ -576,8 +661,12 @@
     grid-column: 2;
   }
 
+  .tt-panel-main {
+    grid-template-rows: auto auto auto 1fr;
+  }
+
   .tt-panel-cover {
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 4;
   }
 
   .tt-panel-nav .btn {
@@ -813,6 +902,7 @@
 .tt-era-intro {
   position: sticky;
   left: 0;
+  z-index: 1;
   width: min(300px, calc(100% - 20px));
   margin: 5px 0 0 10px;
   font-family: var(--font-mono);
@@ -872,11 +962,12 @@
   min-height: 520px;
   scroll-margin-top: calc(var(--header-h) + var(--eranav-h) + 14px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 400px);
+  /* details pop out of the track as a speech bubble, so no side panel */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
-    "bar bar"
-    "stage panel";
+    "bar"
+    "stage";
   gap: 14px 20px;
 }
 
@@ -1039,4 +1130,36 @@
 
 .tt--overview .tt-node.is-read .tt-node-mark {
   box-shadow: 0 0 0 2px var(--yellow);
+}
+
+/* ---------- Regular books in the panel ---------- */
+.tt-book.is-selected {
+  background: var(--yellow);
+  transform: scaleY(1.7);
+  box-shadow: 0 0 0 3px var(--yellow);
+  z-index: 2;
+}
+
+.tt--overview .tt-book.is-selected {
+  background: var(--yellow);
+  transform: scaleY(2.2);
+}
+
+.tt-panel--book {
+  border-left: 10px solid var(--ink-4);
+}
+
+/* store descriptions can run long; keep the panel tidy */
+.tt-panel-text--clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tt-panel-issues {
+  margin: -8px 0 18px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-3);
 }

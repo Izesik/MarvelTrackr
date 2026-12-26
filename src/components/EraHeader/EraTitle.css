@@ -186,3 +186,18 @@
 .era-title.is-collapsed .era-toggle:hover {
   color: var(--ink);
 }
+
+/* owner-only pencil next to the era name */
+.era-edit {
+  align-self: center;
+  margin-bottom: 2px;
+}
+
+.era-edit svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}

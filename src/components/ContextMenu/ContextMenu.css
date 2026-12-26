@@ -1,0 +1,101 @@
+.ctx-menu {
+  position: fixed;
+  z-index: 950; /* above sticky bars, below dialogs (1000) */
+  min-width: 230px;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 6px;
+  background: var(--card);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--shadow-ink);
+  visibility: hidden;
+}
+
+.ctx-menu.is-ready {
+  visibility: visible;
+  animation: ctx-in 0.12s ease-out;
+}
+
+@keyframes ctx-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctx-menu.is-ready {
+    animation: none;
+  }
+}
+
+.ctx-menu-title {
+  margin: 2px 8px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ctx-menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ctx-menu-item:hover,
+.ctx-menu-item:focus-visible {
+  background: var(--yellow);
+  color: var(--on-accent);
+  outline: none;
+}
+
+.ctx-menu-icon {
+  flex-shrink: 0;
+  width: 18px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-align: center;
+}
+
+.ctx-menu-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ctx-menu-label {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.ctx-menu-hint {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctx-menu-item:hover .ctx-menu-hint,
+.ctx-menu-item:focus-visible .ctx-menu-hint {
+  color: inherit;
+}

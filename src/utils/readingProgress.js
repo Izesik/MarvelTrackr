@@ -15,6 +15,8 @@ export const readingOrder = (comics) => {
 };
 
 const isOwned = (c) => c.PURCHASE_STATUS === "Purchased";
+// bought but not here yet
+export const isOnOrder = (c) => c.PURCHASE_STATUS === "Ordered" || c.PURCHASE_STATUS === "Pre-Ordered";
 
 // The book you're on, or the first unread one when nothing is marked "reading".
 export const currentBook = (ordered) =>
@@ -31,7 +33,15 @@ export const unreadAhead = (ordered) => {
 // The first book coming up that you don't own yet, and how many reads away it is.
 export const nextToBuy = (ordered, within = 12) => {
   const ahead = unreadAhead(ordered);
-  const idx = ahead.slice(0, within).findIndex((c) => !isOwned(c));
+  // ordered / pre-ordered books are taken care of: nothing to buy there
+  const idx = ahead.slice(0, within).findIndex((c) => !isOwned(c) && !isOnOrder(c));
+  return idx === -1 ? null : { comic: ahead[idx], booksAway: idx + 1 };
+};
+
+// The next book coming up that's ordered or pre-ordered (on its way).
+export const nextOnOrder = (ordered, within = 12) => {
+  const ahead = unreadAhead(ordered);
+  const idx = ahead.slice(0, within).findIndex(isOnOrder);
   return idx === -1 ? null : { comic: ahead[idx], booksAway: idx + 1 };
 };
 

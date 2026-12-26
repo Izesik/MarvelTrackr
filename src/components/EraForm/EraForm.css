@@ -1,0 +1,57 @@
+/* Add / edit era. Lives inside .DialogContent. */
+.era-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.era-form-intro {
+  resize: vertical;
+  min-height: 76px;
+  font-family: inherit;
+  line-height: 1.45;
+}
+
+.era-form-hint {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-3);
+}
+
+.era-form-error {
+  margin: 0;
+  padding: 9px 12px;
+  background: var(--error-bg);
+  border: var(--line);
+  font-size: 0.88rem;
+}
+
+.era-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.era-form-danger {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1.5px dashed var(--ink-4);
+}
+
+.era-form-delete-link {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--red);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

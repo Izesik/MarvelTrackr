@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import "./ReadingLog.css";
-import { coverSrc } from "../../utils/utils";
-import { formatDate, readingOrder, readingStats, shoppingList } from "../../utils/readingProgress";
+import { coverSrc, ebaySearchUrl } from "../../utils/utils";
+import { formatDate, isOnOrder, readingOrder, readingStats, shoppingList } from "../../utils/readingProgress";
+import useComics from "../../hooks/useComics";
 
 const monthLabel = (d) => d.toLocaleDateString(undefined, { month: "short" });
 
@@ -67,15 +68,9 @@ const MonthChart = ({ months }) => {
 };
 
 const ReadingLog = ({ onFindInCollection }) => {
-  const [comics, setComics] = useState(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/comics")
-      .then((r) => r.json())
-      .then(setComics)
-      .catch(() => setError(true));
-  }, []);
+  // shared with the other pages, so coming back here doesn't start from empty
+  const { comics: list, loaded, error } = useComics();
+  const comics = loaded ? list : null;
 
   const ordered = useMemo(() => readingOrder(comics || []), [comics]);
   const stats = useMemo(() => readingStats(ordered), [ordered]);
@@ -87,6 +82,8 @@ const ReadingLog = ({ onFindInCollection }) => {
   const pct = stats.total ? Math.round((stats.read / stats.total) * 100) : 0;
   const soon = shop.filter((s) => s.soon);
   const later = shop.filter((s) => !s.soon);
+  const onOrder = shop.filter((s) => isOnOrder(s.comic)).length;
+  const toBuy = shop.length - onOrder;
 
   return (
     <main className="rl">
@@ -172,7 +169,10 @@ const ReadingLog = ({ onFindInCollection }) => {
 
         <section className="rl-card rl-shop" aria-labelledby="rl-shop-title">
           <h2 id="rl-shop-title" className="rl-h2 display">
-            Shopping list <span>{shop.length} to buy</span>
+            Shopping list{" "}
+            <span>
+              {toBuy} to buy{onOrder > 0 && ` · ${onOrder} on order`}
+            </span>
           </h2>
           {shop.length === 0 ? (
             <p className="rl-empty">You own everything left to read.</p>
@@ -205,10 +205,22 @@ const ShopList = ({ items, onFind }) =>
               {comic.ERA ? ` · ${comic.ERA}` : ""}
             </span>
           </div>
-          {comic.LINK && (
-            <a className="btn rl-shop-buy" href={comic.LINK} target="_blank" rel="noopener noreferrer">
-              Amazon ↗
-            </a>
+          {isOnOrder(comic) ? (
+            // already bought, just not here yet: no buy buttons
+            <span className={`tag rl-shop-status tag--${comic.PURCHASE_STATUS === "Pre-Ordered" ? "pre-ordered" : "ordered"}`}>
+              {comic.PURCHASE_STATUS === "Pre-Ordered" ? "Pre-ordered" : "Ordered"}
+            </span>
+          ) : (
+            <>
+              {comic.LINK && (
+                <a className="btn rl-shop-buy" href={comic.LINK} target="_blank" rel="noopener noreferrer">
+                  Amazon ↗
+                </a>
+              )}
+              <a className="btn rl-shop-buy" href={ebaySearchUrl(comic)} target="_blank" rel="noopener noreferrer">
+                eBay ↗
+              </a>
+            </>
           )}
         </li>
       ))}

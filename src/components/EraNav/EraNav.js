@@ -53,7 +53,10 @@ const EraNav = ({ eras, onJump, allCollapsed, onToggleAll }) => {
     track?.scrollBy({ left: dir * track.clientWidth * 0.6, behavior: "smooth" });
   };
 
-  // Scroll-spy: the active era is the last section whose top has passed under the nav.
+  // Scroll-spy: the active era is the last section whose top has reached the
+  // spot a jump scrolls it to. That spot is the section's scroll-margin-top
+  // (it clears the header, this strip and, on the collection, the sticky
+  // search bar), so clicking a chip always highlights that chip.
   useEffect(() => {
     let frame = 0;
     const update = () => {
@@ -62,7 +65,9 @@ const EraNav = ({ eras, onJump, allCollapsed, onToggleAll }) => {
       let current = eras[0]?.id;
       for (const era of eras) {
         const el = document.getElementById(era.id);
-        if (el && el.getBoundingClientRect().top - navBottom <= 40) current = era.id;
+        if (!el) continue;
+        const landsAt = parseFloat(getComputedStyle(el).scrollMarginTop) || navBottom;
+        if (el.getBoundingClientRect().top <= Math.max(landsAt, navBottom) + 40) current = era.id;
       }
       setActiveId(current);
     };

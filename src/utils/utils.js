@@ -9,6 +9,23 @@ const DEFAULT_COVER = '/Images/DefaultCover.webp';
 
 export const coverSrc = (path) => `${API_BASE}${path || DEFAULT_COVER}`;
 
+// An eBay search for a book: its title tidied up for search ("(Vol.4)" ->
+// "Vol 4", series/banner notes like "(DARK REIGN)" or "(Fantastic Four
+// (2022-2025))" dropped), plus "hardcover" when that's the edition wanted.
+export const ebaySearchUrl = (comic) => {
+  let title = String(comic?.TITLE || '')
+    .replace(/\(\s*Vol\.?\s*(\d+)\s*\)/gi, ' Vol $1')
+    .replace(/\([^()]*\([^()]*\)[^()]*\)/g, ' ') // nested "(Series (2022-2025))"
+    .replace(/\[[^\]]*\]/g, ' ') // "[Marvel Premier Collection]"
+    .replace(/\([^()\d]*\)/g, ' ') // "(DARK REIGN)", no year in it
+    .replace(/\bVol\.\s*/gi, 'Vol ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!/marvel/i.test(title)) title += ' marvel';
+  if (comic?.HARDCOVER === 'Hardcover' && !/omnibus|hardcover/i.test(title)) title += ' hardcover';
+  return `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(title)}`;
+};
+
 // "Pre-Ordered" -> "pre-ordered", "Not Purchased" -> "not-purchased"
 export const slug = (value = '') => String(value).trim().toLowerCase().replace(/\s+/g, '-');
 

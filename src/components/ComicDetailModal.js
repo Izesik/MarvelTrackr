@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Cross2Icon, Pencil1Icon, TrashIcon } from "@radix-ui/react-icons";
 import "./Modal.css";
-import { coverSrc, renderStars, slug, StatusTag } from "../utils/utils";
+import { coverSrc, ebaySearchUrl, renderStars, slug, StatusTag } from "../utils/utils";
 import AddComic from "./AddComic";
 import { formatDate, fromDateInput, readDate, toDateInput } from "../utils/readingProgress";
 import { characterHref } from "../utils/characterSuggest";
@@ -203,16 +203,26 @@ const ComicDetailModal = ({
                 </div>
               )}
 
-              {comic.LINK && (
+              <div className="detail-buy-row">
+                {comic.LINK && (
+                  <a
+                    href={comic.LINK}
+                    className="btn btn--yellow btn--block detail-buy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Buy on Amazon ↗
+                  </a>
+                )}
                 <a
-                  href={comic.LINK}
-                  className="btn btn--yellow btn--block detail-buy"
+                  href={ebaySearchUrl(comic)}
+                  className="btn btn--block detail-buy"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Buy on Amazon ↗
+                  Buy on eBay ↗
                 </a>
-              )}
+              </div>
             </div>
           )}
         </Dialog.Content>

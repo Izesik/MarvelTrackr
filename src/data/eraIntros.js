@@ -5,6 +5,7 @@
 //   intro: a sentence or two for the List view
 //
 // Keys must match ERA names (case, spacing and punctuation are ignored).
+// These are defaults: an intro written in the app (Edit era) wins.
 
 import { normalizeTitle } from "./eventSynopses";
 
@@ -85,4 +86,14 @@ const INDEX = Object.fromEntries(
   Object.entries(ERA_INTROS).map(([era, entry]) => [normalizeTitle(era), entry])
 );
 
-export const getEraIntro = (era) => INDEX[normalizeTitle(era)] || null;
+// The built-in intro for an era, if there is one.
+export const builtInEraIntro = (era) => INDEX[normalizeTitle(era)] || null;
+
+// An era's intro: what was written for it in the app (`saved`, an era from
+// /api/eras with SHORT / INTRO), falling back field by field to the built-in one.
+export const getEraIntro = (era, saved = null) => {
+  const builtIn = builtInEraIntro(era);
+  const short = saved?.SHORT || builtIn?.short || "";
+  const intro = saved?.INTRO || builtIn?.intro || "";
+  return short || intro ? { short, intro } : null;
+};

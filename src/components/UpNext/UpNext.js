@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import "./UpNext.css";
-import { coverSrc } from "../../utils/utils";
+import { coverSrc, ebaySearchUrl } from "../../utils/utils";
 import ReadNote from "../ReadNote/ReadNote";
 import CurrentlyReading from "../CurrentlyReading/CurrentlyReading";
-import { currentBook, nextToBuy, readingOrder, unreadAhead } from "../../utils/readingProgress";
+import { currentBook, isOnOrder, nextOnOrder, nextToBuy, readingOrder, unreadAhead } from "../../utils/readingProgress";
 
 const OPEN_KEY = "mct_upnext_open";
 const readOpen = () => {
@@ -27,6 +27,7 @@ const UpNext = ({ comics, isOwner, token, onComicSaved, onJump }) => {
   const current = useMemo(() => currentBook(ordered), [ordered]);
   const ahead = useMemo(() => unreadAhead(ordered), [ordered]);
   const buy = useMemo(() => nextToBuy(ordered), [ordered]);
+  const incoming = useMemo(() => nextOnOrder(ordered), [ordered]);
 
   if (!current && !justFinished) return null;
   const reading = current?.IsReading ? current : null;
@@ -117,6 +118,14 @@ const UpNext = ({ comics, isOwner, token, onComicSaved, onJump }) => {
               ! Buy soon
             </span>
           )}
+          {!open && !buy && incoming && (
+            <span
+              className="up-next-flag up-next-flag--order"
+              title={`${incoming.comic.TITLE} is ${incoming.comic.PURCHASE_STATUS.toLowerCase()}`}
+            >
+              {incoming.comic.PURCHASE_STATUS === "Pre-Ordered" ? "Pre-ordered" : "On order"}
+            </span>
+          )}
           <span className="up-next-chev" aria-hidden="true" />
         </button>
         <a className="up-next-more" href="#/reading">
@@ -130,6 +139,14 @@ const UpNext = ({ comics, isOwner, token, onComicSaved, onJump }) => {
             <ol className="up-next-list">
               {next.map((c, i) => {
                 const owned = c.PURCHASE_STATUS === "Purchased";
+                const coming = isOnOrder(c);
+                const label = owned
+                  ? "On the shelf"
+                  : c.PURCHASE_STATUS === "Pre-Ordered"
+                  ? "Pre-ordered"
+                  : coming
+                  ? "Ordered"
+                  : "Not owned";
                 return (
                   <li key={c._id}>
                     <button type="button" className="up-next-item" onClick={() => onJump?.(c)}>
@@ -137,8 +154,10 @@ const UpNext = ({ comics, isOwner, token, onComicSaved, onJump }) => {
                       <img src={coverSrc(c.COVER_ART)} alt="" loading="lazy" />
                       <span className="up-next-text">
                         <span className="up-next-name">{c.TITLE}</span>
-                        <span className={`up-next-own${owned ? "" : " is-missing"}`}>
-                          {owned ? "On the shelf" : "Not owned"}
+                        <span
+                          className={`up-next-own${owned ? "" : coming ? " is-coming" : " is-missing"}`}
+                        >
+                          {label}
                         </span>
                       </span>
                     </button>
@@ -150,6 +169,10 @@ const UpNext = ({ comics, isOwner, token, onComicSaved, onJump }) => {
             <p className="up-next-done">That's the last unread book. Time to add more!</p>
           )}
 
+          {incoming && (!buy || incoming.booksAway < buy.booksAway) && (
+            <OrderNote incoming={incoming} />
+          )}
+
           {buy && (
             <div className="up-next-buy">
               <span className="up-next-buy-icon" aria-hidden="true">!</span>
@@ -157,13 +180,20 @@ const UpNext = ({ comics, isOwner, token, onComicSaved, onJump }) => {
                 <strong>{buy.comic.TITLE}</strong> is{" "}
                 {buy.booksAway === 1 ? "next" : `${buy.booksAway} books away`}, and you don't own it yet.
               </p>
-              {buy.comic.LINK && (
-                <a className="btn btn--yellow" href={buy.comic.LINK} target="_blank" rel="noopener noreferrer">
-                  Buy on Amazon ↗
+              <span className="up-next-buy-links">
+                {buy.comic.LINK && (
+                  <a className="btn btn--yellow" href={buy.comic.LINK} target="_blank" rel="noopener noreferrer">
+                    Buy on Amazon ↗
+                  </a>
+                )}
+                <a className="btn" href={ebaySearchUrl(buy.comic)} target="_blank" rel="noopener noreferrer">
+                  Buy on eBay ↗
                 </a>
-              )}
+              </span>
             </div>
           )}
+
+          {incoming && buy && incoming.booksAway > buy.booksAway && <OrderNote incoming={incoming} />}
         </div>
       </div>
     </section>
@@ -177,6 +207,24 @@ const UpNext = ({ comics, isOwner, token, onComicSaved, onJump }) => {
     </CurrentlyReading>
   ) : (
     <div className="up-next-solo">{upNext}</div>
+  );
+};
+
+// A calm note (no buy buttons) for the next book that's already on its way.
+const OrderNote = ({ incoming }) => {
+  const pre = incoming.comic.PURCHASE_STATUS === "Pre-Ordered";
+  return (
+    <div className={`up-next-buy up-next-buy--order${pre ? " is-pre" : ""}`}>
+      <span className="up-next-buy-icon" aria-hidden="true">
+        {pre ? "◷" : "✓"}
+      </span>
+      <p>
+        <strong>{incoming.comic.TITLE}</strong> is{" "}
+        {incoming.booksAway === 1 ? "next" : `${incoming.booksAway} books away`}, and it's{" "}
+        {pre ? "pre-ordered" : "ordered"}. {pre ? "It'll ship when it comes out." : "It's on its way."}
+      </p>
+      <span className={`tag tag--${pre ? "pre-ordered" : "ordered"}`}>{pre ? "Pre-ordered" : "Ordered"}</span>
+    </div>
   );
 };
 

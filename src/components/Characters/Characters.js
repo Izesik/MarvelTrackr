@@ -1,21 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import "./Characters.css";
 import { coverSrc } from "../../utils/utils";
 import { characterHref, characterIndex, characterKey, costars } from "../../utils/characterSuggest";
 import { getKeyInfo } from "../../data/timelineInfo";
+import useComics from "../../hooks/useComics";
 
 // #/characters        -> every key character, searchable
 // #/character/<name>  -> one character's books in reading order
 const Characters = ({ name, onFindInCollection }) => {
-  const [comics, setComics] = useState(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/comics")
-      .then((r) => r.json())
-      .then(setComics)
-      .catch(() => setError(true));
-  }, []);
+  // shared with the other pages, so coming back here doesn't start from empty
+  const { comics: list, loaded, error } = useComics();
+  const comics = loaded ? list : null;
 
   const index = useMemo(() => (comics ? characterIndex(comics) : []), [comics]);
 

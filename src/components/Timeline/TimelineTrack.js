@@ -3,6 +3,8 @@ import "./TimelineTrack.css";
 import { coverSrc, slug, StatusTag } from "../../utils/utils";
 import { getEventSynopsis, normalizeTitle } from "../../data/eventSynopses";
 import { getLeadsTo } from "../../data/timelineInfo";
+import { getEventArt } from "../../data/eventArt";
+import SpeechBubble, { Bubble } from "./SpeechBubble";
 
 // Track geometry. Everything vertical is driven from here (as CSS variables)
 // so the connecting lines, drawn in SVG, line up with the covers.
@@ -177,6 +179,7 @@ const useIsMobile = () => {
 
 const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
   const viewportRef = useRef(null);
+  const stageRef = useRef(null);
   const minimapRef = useRef(null);
   const drag = useRef(null);
   const [view, setView] = useState({ left: 0, width: 1 });
@@ -243,7 +246,11 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
     const i = highlights.findIndex((h) => h.x >= readingItem.x);
     return i === -1 ? Math.max(0, highlights.length - 1) : i;
   });
-  const selected = highlights[selectedIdx];
+  // A regular book can be selected too; it then overrides the highlight.
+  // Kept by id so it survives zoom (which rebuilds the layout).
+  const [bookSelId, setBookSelId] = useState(null);
+  const selectedBook = bookSelId ? layout.items.find((i) => i.id === bookSelId) : null;
+  const selected = selectedBook || highlights[selectedIdx];
   const selectedIdxRef = useRef(selectedIdx);
   selectedIdxRef.current = selectedIdx;
 
@@ -315,6 +322,8 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
     if (!eraJump) return;
     const era = layout.eras.find((e) => e.id === eraJump.id);
     if (!era) return;
+    setBookSelId(null);
+    setPanelOpen(false);
     const i = highlights.findIndex((h) => h.x >= era.start);
     if (i !== -1 && highlights[i].chapter.id === era.id) {
       setSelectedIdx(i);
@@ -413,11 +422,98 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
     fn(e);
   };
 
-  const step = (dir) =>
+  // Speech bubble for the key read under the mouse (or keyboard focus).
+  // Mouse only: on touch a tap selects the read and the panel shows its blurb.
+  const [bubble, setBubble] = useState(null);
+  const bubbleTimer = useRef(null);
+  const hideBubble = useCallback(() => {
+    clearTimeout(bubbleTimer.current);
+    setBubble(null);
+  }, []);
+  const showBubble = (item, el, delay = 140) => {
+    clearTimeout(bubbleTimer.current);
+    if (panelShown) return;
+    bubbleTimer.current = setTimeout(() => {
+      if (drag.current?.moved) return;
+      setBubble({ item, anchor: el.querySelector(".tt-node-cover") || el });
+    }, delay);
+  };
+  const bubbleProps = (item) =>
+    item.type === "key"
+      ? {
+          onPointerEnter: (e) => e.pointerType === "mouse" && showBubble(item, e.currentTarget),
+          onPointerLeave: hideBubble,
+          onFocus: (e) => e.currentTarget.matches(":focus-visible") && showBubble(item, e.currentTarget, 0),
+          onBlur: hideBubble,
+        }
+      : {};
+  // The bubble is pinned to the window, so drop it when anything moves.
+  useEffect(() => {
+    if (!bubble) return;
+    window.addEventListener("scroll", hideBubble, true);
+    window.addEventListener("resize", hideBubble);
+    return () => {
+      window.removeEventListener("scroll", hideBubble, true);
+      window.removeEventListener("resize", hideBubble);
+    };
+  }, [bubble, hideBubble]);
+  useEffect(() => hideBubble, [hideBubble]);
+  useEffect(hideBubble, [zoom, theater, hideBubble]);
+
+  // ---------- Details pop-out ----------
+  // With room to spare (desktop / fullscreen) a click grows the book into a
+  // big speech bubble right where you clicked, instead of a panel off to the
+  // side (on an ultrawide that was a head-turn away). Phones keep the panel
+  // below the track.
+  const floating = filled;
+  const [panelOpen, setPanelOpen] = useState(false);
+  const panelShown = floating && panelOpen;
+  const [panelAnchor, setPanelAnchor] = useState(null);
+  const closePanel = useCallback(() => setPanelOpen(false), []);
+  // a click on a book: open it; a second click on the open one closes it
+  const clickItem = (item) => {
+    hideBubble();
+    if (panelShown && selected?.id === item.id) setPanelOpen(false);
+    else {
+      selectItem(item);
+      setPanelOpen(true);
+    }
+  };
+  // Escape closes the pop-out first (before it would leave fullscreen)
+  useEffect(() => {
+    if (!panelShown) return;
+    const onKey = (e) => {
+      if (e.key !== "Escape" || document.querySelector('[role="dialog"]:not(.sb)')) return;
+      e.stopPropagation();
+      setPanelOpen(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [panelShown]);
+
+  // From a regular book, Prev/Next go to the nearest event or key read on
+  // that side of it.
+  const bookNeighbours = (book) => {
+    const next = highlights.findIndex((h) => h.x > book.x);
+    return { prev: (next === -1 ? highlights.length : next) - 1, next };
+  };
+  const step = (dir) => {
+    if (selectedBook) {
+      const { prev, next } = bookNeighbours(selectedBook);
+      const i = dir < 0 ? prev : next;
+      if (i < 0) return;
+      setBookSelId(null);
+      setSelectedIdx(i);
+      return;
+    }
     setSelectedIdx((i) => Math.min(highlights.length - 1, Math.max(0, i + dir)));
+  };
   const selectItem = (item) => {
     const i = highlights.indexOf(item);
-    if (i !== -1) setSelectedIdx(i);
+    if (i !== -1) {
+      setBookSelId(null);
+      setSelectedIdx(i);
+    } else if (item?.type === "book") setBookSelId(item.id);
   };
 
   const onKeyDown = (e) => {
@@ -440,20 +536,28 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
   };
 
   // Minimap: click or drag to fly anywhere.
+  // Returns false once the minimap is gone (the track unmounted mid-drag).
   const scrubTo = (clientX, smooth) => {
-    const rect = minimapRef.current.getBoundingClientRect();
+    const el = minimapRef.current;
+    if (!el) return false;
+    const rect = el.getBoundingClientRect();
     const frac = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
     centerOn(frac * layout.width, smooth);
+    return true;
   };
   const onMinimapDown = (e) => {
     scrubTo(e.clientX, false);
-    const move = (ev) => scrubTo(ev.clientX, false);
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    const move = (ev) => {
+      if (!scrubTo(ev.clientX, false)) up();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
 
   const pct = (x) => `${(x / layout.width) * 100}%`;
@@ -506,6 +610,14 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
     });
     return () => cancelAnimationFrame(id);
   }, [theater, filled, centerOn]);
+
+  // The pop-out points at the selected book's cover (or its tick / marker).
+  const selectedId = selected?.id;
+  useLayoutEffect(() => {
+    if (!panelShown || !selectedId) return setPanelAnchor(null);
+    const el = viewportRef.current?.querySelector(`[data-tt-id="${CSS.escape(selectedId)}"]`);
+    setPanelAnchor(el ? el.querySelector(".tt-node-cover") || el : null);
+  }, [panelShown, selectedId, layout]);
 
   if (!layout.items.length) return null;
 
@@ -615,7 +727,7 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
         </div>
       </div>
 
-      <div className="tt-stage">
+      <div className="tt-stage" ref={stageRef}>
 
       <div
         className="tt-viewport"
@@ -626,6 +738,12 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerLeave={endDrag}
+        onClick={(e) => {
+          // a click on the empty track closes the pop-out
+          if (panelShown && !drag.current?.moved && !e.target.closest(".tt-node, .tt-book, .tt-beat-dot")) {
+            setPanelOpen(false);
+          }
+        }}
         aria-label="Timeline track. Left and right arrow keys move between events and key reads; plus and minus zoom."
       >
         <div className="tt-canvas" style={{ width: layout.width }}>
@@ -645,6 +763,30 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
               {era.intro && !geo.overview && <p className="tt-era-intro">{era.intro.short}</p>}
             </div>
           ))}
+
+          {/* Event art: a painted cut-out beside big events (cover zooms only).
+              After the era bands so it sits over their shading and keeps the
+              :nth-child striping intact. */}
+          {!geo.overview &&
+            layout.items.map((item) => {
+              if (item.type !== "event") return null;
+              const art = getEventArt(item.comic.TITLE);
+              if (!art) return null;
+              return (
+                <div
+                  key={`art-${item.id}`}
+                  className={`tt-art${art.side === "right" ? " tt-art--right" : ""}${art.center ? " tt-art--center" : ""}${art.framed ? " tt-art--framed" : ""}${selId === item.id ? " is-active" : ""}`}
+                  style={{
+                    left: item.x,
+                    ...(art.anchor != null && { "--art-anchor": art.anchor }),
+                    ...(art.lift != null && { "--art-lift": art.lift }),
+                  }}
+                  aria-hidden="true"
+                >
+                  <img src={art.src} alt="" loading="lazy" draggable="false" />
+                </div>
+              );
+            })}
 
           <div className="tt-spine" />
 
@@ -710,7 +852,9 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
                   type="button"
                   className={`tt-book${cls}${comic.IsReading ? " is-reading" : ""}${comic.READ ? " is-read" : ""}`}
                   style={{ left: item.x }}
-                  onClick={guardClick(() => onOpen(comic))}
+                  onClick={guardClick(() => clickItem(item))}
+                  aria-pressed={isSelected}
+                  data-tt-id={item.id}
                   title={`${comic.TITLE}${comic.YEAR ? ` (${comic.YEAR})` : ""}`}
                   aria-label={comic.TITLE}
                   tabIndex={-1}
@@ -728,8 +872,14 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
                     ? { left: item.x, "--lift": `${lifts.get(item.id) ?? 0}px` }
                     : { left: item.x }
                 }
-                onClick={guardClick(() => selectItem(item))}
-                title={geo.overview ? `${comic.TITLE}${comic.YEAR ? ` (${comic.YEAR})` : ""}` : undefined}
+                onClick={guardClick(() => clickItem(item))}
+                data-tt-id={item.id}
+                {...bubbleProps(item)}
+                title={
+                  geo.overview && item.type !== "key"
+                    ? `${comic.TITLE}${comic.YEAR ? ` (${comic.YEAR})` : ""}`
+                    : undefined
+                }
                 aria-label={`${item.type === "event" ? "Event" : "Key read"}: ${comic.TITLE}`}
                 aria-pressed={isSelected}
                 tabIndex={-1}
@@ -792,11 +942,42 @@ const TimelineTrack = ({ chapters, onOpen, onFind, eraJump }) => {
       </div>
       </div>
 
-      {selected && (
+      {bubble && (
+        <SpeechBubble anchor={bubble.anchor} comic={bubble.item.comic} info={bubble.item.info} />
+      )}
+
+      {selected && panelShown && panelAnchor && (
+        <Bubble
+          anchor={panelAnchor}
+          bounds={stageRef.current}
+          clearHeader={!theater}
+          className="sb--panel"
+          interactive
+          label={`Details: ${selected.comic.TITLE}`}
+        >
+          <DetailPanel
+            item={selected}
+            index={selectedIdx}
+            total={highlights.length}
+            between={selectedBook ? bookNeighbours(selectedBook) : null}
+            onPrev={() => step(-1)}
+            onNext={() => step(1)}
+            onOpen={onOpen}
+            onFind={onFind}
+            setsUp={setsUp}
+            setUpBy={setUpBy}
+            onSelect={selectItem}
+            onClose={closePanel}
+          />
+        </Bubble>
+      )}
+
+      {selected && !floating && (
         <DetailPanel
           item={selected}
           index={selectedIdx}
           total={highlights.length}
+          between={selectedBook ? bookNeighbours(selectedBook) : null}
           onPrev={() => step(-1)}
           onNext={() => step(1)}
           onOpen={onOpen}
@@ -814,6 +995,7 @@ const DetailPanel = ({
   item,
   index,
   total,
+  between,
   onPrev,
   onNext,
   onOpen,
@@ -821,24 +1003,41 @@ const DetailPanel = ({
   setsUp = [],
   setUpBy = [],
   onSelect,
+  onClose,
 }) => {
   const { comic, type } = item;
   const isEvent = type === "event";
+  const isBook = type === "book";
   const info = isEvent ? getEventSynopsis(comic.TITLE) : item.info;
-  const text = isEvent ? info?.synopsis || comic.DESCRIPTION : info?.blurb;
+  const text = isEvent || isBook ? info?.synopsis || comic.DESCRIPTION : info?.blurb;
+  const issues =
+    isBook && comic.ISSUES && comic.ISSUES !== "No issues information available" ? comic.ISSUES : null;
+  const atStart = isBook ? between.prev < 0 : index === 0;
+  const atEnd = isBook ? between.next === -1 : index === total - 1;
 
   return (
     <article className={`tt-panel tt-panel--${type}`} aria-live="polite">
       <div className="tt-panel-nav">
-        <button type="button" className="btn" onClick={onPrev} disabled={index === 0}>
+        <button type="button" className="btn" onClick={onPrev} disabled={atStart}>
           ◀ Prev
         </button>
         <span className="tt-panel-count">
-          {index + 1} <span>/ {total}</span>
+          {isBook ? (
+            <span>Lead-in book</span>
+          ) : (
+            <>
+              {index + 1} <span>/ {total}</span>
+            </>
+          )}
         </span>
-        <button type="button" className="btn" onClick={onNext} disabled={index === total - 1}>
+        <button type="button" className="btn" onClick={onNext} disabled={atEnd}>
           Next ▶
         </button>
+        {onClose && (
+          <button type="button" className="icon-btn tt-panel-close" aria-label="Close" onClick={onClose}>
+            ✕
+          </button>
+        )}
       </div>
 
       <div className="tt-panel-main" key={comic._id}>
@@ -863,7 +1062,7 @@ const DetailPanel = ({
                   <span className={`tag tl-scope tl-scope--${slug(info.scope)}`}>{info.scope}</span>
                 )}
               </>
-            ) : (
+            ) : isBook ? null : (
               <>
                 <span className="tag tt-tag-key">★ Key read</span>
                 {info?.saga && <span className="tag tl-kind tl-kind--saga">Grand story</span>}
@@ -875,7 +1074,8 @@ const DetailPanel = ({
             {comic.READ && <span className="tag tag--read">✓ Read</span>}
           </div>
           <h3 className="tt-panel-title display">{comic.TITLE}</h3>
-          {text && <p className="tt-panel-text">{text}</p>}
+          {text && <p className={`tt-panel-text${isBook ? " tt-panel-text--clamp" : ""}`}>{text}</p>}
+          {issues && <p className="tt-panel-issues">{issues}</p>}
           {(setUpBy.length > 0 || setsUp.length > 0) && (
             <dl className="tt-threads">
               {setUpBy.length > 0 && (

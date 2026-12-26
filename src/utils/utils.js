@@ -3,11 +3,16 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faStar as fullStar, faStarHalfAlt as halfStar } from '@fortawesome/free-solid-svg-icons';
 import { faStar as emptyStar } from '@fortawesome/free-regular-svg-icons';
 
-// Where cover images are served from. Override with REACT_APP_API_URL when deploying.
-const API_BASE = process.env.REACT_APP_API_URL ?? 'http://localhost:5000';
+// Live covers are full URLs (Vercel Blob). Ones saved during local development
+// are paths on the local backend.
+const API_BASE =
+  process.env.REACT_APP_API_URL ?? (process.env.NODE_ENV === 'development' ? 'http://localhost:5000' : '');
 const DEFAULT_COVER = '/Images/DefaultCover.webp';
 
-export const coverSrc = (path) => `${API_BASE}${path || DEFAULT_COVER}`;
+export const coverSrc = (path) => {
+  if (!path) return DEFAULT_COVER;
+  return /^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`;
+};
 
 // An eBay search for a book: its title tidied up for search ("(Vol.4)" ->
 // "Vol 4", series/banner notes like "(DARK REIGN)" or "(Fantastic Four

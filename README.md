@@ -129,10 +129,10 @@ The frontend proxies requests to the backend via the `"proxy"` field in `package
 | POST | `/api/comics/reorder` | Yes | Save drag-drop order |
 | POST | `/api/comics/upload` | Yes | Upload cover art image |
 
-Cover art images are served directly from the backend at `http://localhost:5000/images/<filename>`.
+Live covers are served from Vercel Blob by full URL. In local development they come from `http://localhost:5000/images/<filename>`.
 
 ---
 
 ## Environment Variables
 
-The app currently uses no `.env` file — the backend URL is set via the proxy in `package.json`. For a production deployment, update the proxy target or introduce a `REACT_APP_API_BASE_URL` environment variable.
+None are needed. Locally, `/api` goes through the proxy in `package.json`; on Vercel, the rewrite in `vercel.json` sends it to `https://api.marveltrackr.com`. `REACT_APP_API_URL` optionally overrides where relative cover paths load from.

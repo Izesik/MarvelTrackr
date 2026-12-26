@@ -221,13 +221,12 @@ const AddComic = ({ onClose, onComicSaved, onComicDeleted, comic = null, token =
         });
     
         if (!response.ok) {
-            console.error('Upload failed');
-            throw new Error('Upload failed');
+            // Vercel answers an oversized upload itself, without our message
+            const { message } = await response.json().catch(() => ({}));
+            throw new Error(message || (response.status === 413 ? 'Covers must be under 4 MB.' : 'Cover upload failed.'));
         }
     
         const data = await response.json();
-        console.log('Image uploaded, returned path:', data.filePath); // Debugging log
-    
         return data.filePath; // Ensure this is returned correctly
     };
     
@@ -247,9 +246,15 @@ const AddComic = ({ onClose, onComicSaved, onComicDeleted, comic = null, token =
             return;
         }
 
-        let filePath = coverArt && typeof coverArt !== 'string'
-            ? await handleImageUpload(coverArt)
-            : (typeof coverArt === 'string' && coverArt) || comic?.COVER_ART || '';
+        let filePath;
+        try {
+            filePath = coverArt && typeof coverArt !== 'string'
+                ? await handleImageUpload(coverArt)
+                : (typeof coverArt === 'string' && coverArt) || comic?.COVER_ART || '';
+        } catch (error) {
+            alert(error.message);
+            return;
+        }
 
         const comicData = {
             TITLE: title,

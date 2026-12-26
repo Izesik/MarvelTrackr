@@ -29,6 +29,8 @@ const EraNav = ({ eras, onJump, allCollapsed, onToggleAll }) => {
     };
   }, [eras.length]);
 
+  const hasEras = eras.length > 0;
+
   // Mouse wheels only scroll vertically; turn that into sideways scrolling
   // while over the strip. At either end the wheel falls through to the page.
   useEffect(() => {
@@ -46,7 +48,7 @@ const EraNav = ({ eras, onJump, allCollapsed, onToggleAll }) => {
     track.addEventListener("wheel", onWheel, { passive: false });
     return () => track.removeEventListener("wheel", onWheel);
     // re-attach once the strip actually renders (it's absent until comics load)
-  }, [eras.length > 0]);
+  }, [hasEras]);
 
   const nudge = (dir) => {
     const track = trackRef.current;
